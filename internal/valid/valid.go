@@ -104,13 +104,13 @@ func TargetURL(raw string) (string, error) {
 	return raw, nil
 }
 
-// absoluteDateFormats are tried before a relative duration. They cover the
-// date and datetime-local input shapes that the frontend sends.
-var absoluteDateFormats = []string{"2006-01-02", "2006-01-02T15:04"}
-
 // ExpiryHelp describes the accepted expiry values. Every route that takes
 // an expiry prints it in the route docs.
 const ExpiryHelp = "Empty for forever, or days or weeks such as 3d or 2w, a future date, or a duration such as 72h."
+
+// TimezoneHelp describes the timezone field. Every route that takes an
+// expiry also takes it.
+const TimezoneHelp = "IANA zone name, such as Asia/Kolkata, to read an expiry date in. Empty means the zone of the server."
 
 // dayPattern reads "3d" or "2w". Four digits at most, so 9999w still fits
 // in a time.Duration.
@@ -118,9 +118,15 @@ var dayPattern = regexp.MustCompile(`^([1-9][0-9]{0,3})([dw])$`)
 
 // Expiry turns a user expiry choice into an absolute unix time, or nil for
 // "no expiry". It accepts "", "forever", "permanent", days or weeks such as
-// "3d" or "2w", an absolute future date, or any duration that
-// time.ParseDuration reads, where "1m" is one minute.
-func Expiry(choice string, now time.Time) (*int64, error) {
+// "3d" or "2w", a future date or time, or any duration that
+// time.ParseDuration reads, where "1m" is one minute. zone is an IANA name
+// such as "Asia/Kolkata" for a date with no offset. An empty zone means the
+// zone of now, which is the TZ of the server.
+func Expiry(choice string, now time.Time, zone string) (*int64, error) {
+	location, err := zoneLocation(zone, now)
+	if err != nil {
+		return nil, err
+	}
 	switch choice {
 	case "", "forever", "permanent":
 		return nil, nil
@@ -128,14 +134,11 @@ func Expiry(choice string, now time.Time) (*int64, error) {
 	if span, ok := dayDuration(choice); ok {
 		return unixPointer(now.Add(span)), nil
 	}
-
-	for _, layout := range absoluteDateFormats {
-		if at, err := time.Parse(layout, choice); err == nil {
-			if !at.After(now) {
-				return nil, api.Invalid("expiry date %q must be in the future", choice)
-			}
-			return unixPointer(at), nil
+	if at, ok := absoluteTime(choice, location); ok {
+		if !at.After(now) {
+			return nil, api.Invalid("expiry date %q must be in the future", choice)
 		}
+		return unixPointer(at), nil
 	}
 
 	span, err := time.ParseDuration(choice)
@@ -146,6 +149,35 @@ func Expiry(choice string, now time.Time) (*int64, error) {
 		return nil, api.Invalid("expiry duration %q must be more than zero", choice)
 	}
 	return unixPointer(now.Add(span)), nil
+}
+
+// zoneLocation reads an IANA zone name. An empty name gives the zone of now.
+func zoneLocation(zone string, now time.Time) (*time.Location, error) {
+	if zone == "" {
+		return now.Location(), nil
+	}
+	location, err := time.LoadLocation(zone)
+	if err != nil {
+		return nil, api.Invalid("timezone %q is unknown", zone)
+	}
+	return location, nil
+}
+
+// absoluteTime reads an RFC 3339 time, a date with a time, or a bare date.
+// The last two carry no offset, so they are read in location. A bare date
+// means the end of that day, so a link set to expire on a day still works
+// on that day.
+func absoluteTime(choice string, location *time.Location) (time.Time, bool) {
+	if at, err := time.Parse(time.RFC3339, choice); err == nil {
+		return at, true
+	}
+	if at, err := time.ParseInLocation("2006-01-02T15:04", choice, location); err == nil {
+		return at, true
+	}
+	if day, err := time.ParseInLocation(time.DateOnly, choice, location); err == nil {
+		return day.AddDate(0, 0, 1), true
+	}
+	return time.Time{}, false
 }
 
 // dayDuration reads days or weeks, which time.ParseDuration does not know.

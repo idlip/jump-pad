@@ -29,6 +29,7 @@ var redirectParams = []api.Param{
 	{Name: "slug", Required: true, Description: "Short name. An edit to a taken name answers 409."},
 	{Name: "target_url", Required: true, Description: "Full http or https URL."},
 	{Name: "expiry", Description: valid.ExpiryHelp},
+	{Name: "timezone", Description: valid.TimezoneHelp},
 }
 
 var pasteParams = []api.Param{
@@ -36,6 +37,7 @@ var pasteParams = []api.Param{
 	{Name: "slug", Required: true, Description: "The paste id. An edit to a taken id answers 409."},
 	{Name: "language", Description: "Language hint for syntax highlighting."},
 	{Name: "expiry", Description: valid.ExpiryHelp},
+	{Name: "timezone", Description: valid.TimezoneHelp},
 }
 
 // Routes returns every admin API route. The server registers these only

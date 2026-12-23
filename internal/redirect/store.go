@@ -25,6 +25,7 @@ type Input struct {
 	Slug      string `json:"slug" form:"slug"`
 	TargetURL string `json:"target_url" form:"target_url"`
 	Expiry    string `json:"expiry" form:"expiry"`
+	Timezone  string `json:"timezone" form:"timezone"`
 }
 
 // schema is the DDL for this table, run on every startup.
@@ -137,7 +138,7 @@ func check(in Input, now time.Time) (slug, targetURL string, expiresAt *int64, e
 	if targetURL, err = valid.TargetURL(in.TargetURL); err != nil {
 		return "", "", nil, err
 	}
-	if expiresAt, err = valid.Expiry(in.Expiry, now); err != nil {
+	if expiresAt, err = valid.Expiry(in.Expiry, now, in.Timezone); err != nil {
 		return "", "", nil, err
 	}
 	return slug, targetURL, expiresAt, nil

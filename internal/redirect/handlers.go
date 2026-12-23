@@ -23,6 +23,7 @@ func Routes(db *sql.DB, prefix string) []api.Route {
 			{Name: "slug", Required: true, Description: "Wanted short name. A taken name gets a numeric suffix."},
 			{Name: "target_url", Required: true, Description: "Full http or https URL to send the visitor to."},
 			{Name: "expiry", Description: valid.ExpiryHelp},
+			{Name: "timezone", Description: valid.TimezoneHelp},
 		},
 		Handler: createHandler(db),
 	}, {

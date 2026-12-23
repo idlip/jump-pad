@@ -7,6 +7,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	_ "time/tzdata" // zone names work on a system with no zone files
 
 	"jump-pad/internal/config"
 	"jump-pad/internal/httpserver"

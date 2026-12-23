@@ -71,25 +71,46 @@ func TestTargetURL(t *testing.T) {
 func TestExpiry(t *testing.T) {
 	now := time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
 
-	if at, err := Expiry("", now); err != nil || at != nil {
+	if at, err := Expiry("", now, ""); err != nil || at != nil {
 		t.Fatalf(`Expiry("") = %v, %v, want nil, nil`, at, err)
 	}
 
-	got, err := Expiry("2027-06-15", now)
+	got, err := Expiry("2027-06-15", now, "")
 	if err != nil {
 		t.Fatalf("Expiry: %v", err)
 	}
-	want := time.Date(2027, 6, 15, 0, 0, 0, 0, time.UTC).Unix()
+	want := time.Date(2027, 6, 16, 0, 0, 0, 0, time.UTC).Unix() // the end of 15 June
 	if got == nil || *got != want {
 		t.Fatalf("Expiry(2027-06-15) = %v, want %d", got, want)
 	}
 
-	if _, err := Expiry("2020-01-01", now); err == nil {
+	if _, err := Expiry("2020-01-01", now, ""); err == nil {
 		t.Fatal("Expiry with a past date: want an error, got nil")
 	}
 
-	if at, err := Expiry("72h", now); err != nil || at == nil || *at != now.Add(72*time.Hour).Unix() {
+	if at, err := Expiry("72h", now, ""); err != nil || at == nil || *at != now.Add(72*time.Hour).Unix() {
 		t.Fatalf(`Expiry("72h") = %v, %v`, at, err)
+	}
+}
+
+func TestExpiryReadsDatesInTheGivenZone(t *testing.T) {
+	now := time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
+	kolkata, err := time.LoadLocation("Asia/Kolkata")
+	if err != nil {
+		t.Fatalf("load zone: %v", err)
+	}
+
+	for choice, want := range map[string]time.Time{
+		"2026-06-15":                time.Date(2026, 6, 16, 0, 0, 0, 0, kolkata),
+		"2026-06-15T18:00":          time.Date(2026, 6, 15, 18, 0, 0, 0, kolkata),
+		"2026-06-15T18:00:00+02:00": time.Date(2026, 6, 15, 16, 0, 0, 0, time.UTC),
+	} {
+		if at, err := Expiry(choice, now, "Asia/Kolkata"); err != nil || *at != want.Unix() {
+			t.Fatalf("Expiry(%q) = %v, %v, want %v", choice, at, err, want)
+		}
+	}
+	if _, err := Expiry("2026-06-15", now, "Mars/Olympus"); !errors.Is(err, api.ErrInvalid) {
+		t.Fatalf("unknown zone = %v, want api.ErrInvalid", err)
 	}
 }
 
@@ -101,11 +122,11 @@ func TestExpiryReadsDaysAndWeeks(t *testing.T) {
 		"2w":  14 * 24 * time.Hour,
 		"1m":  time.Minute,
 	} {
-		if at, err := Expiry(choice, now); err != nil || *at != now.Add(span).Unix() {
+		if at, err := Expiry(choice, now, ""); err != nil || *at != now.Add(span).Unix() {
 			t.Fatalf("Expiry(%q) = %v, %v, want now + %v", choice, at, err, span)
 		}
 	}
-	if _, err := Expiry("99999w", now); !errors.Is(err, api.ErrInvalid) {
+	if _, err := Expiry("99999w", now, ""); !errors.Is(err, api.ErrInvalid) {
 		t.Fatalf("Expiry(99999w) = %v, want api.ErrInvalid", err)
 	}
 }
@@ -113,7 +134,7 @@ func TestExpiryReadsDaysAndWeeks(t *testing.T) {
 func TestExpiryRefusesNonPositiveDuration(t *testing.T) {
 	now := time.Now()
 	for _, choice := range []string{"-1h", "0s"} {
-		if at, err := Expiry(choice, now); !errors.Is(err, api.ErrInvalid) {
+		if at, err := Expiry(choice, now, ""); !errors.Is(err, api.ErrInvalid) {
 			t.Fatalf("Expiry(%q) = %v, %v, want api.ErrInvalid", choice, at, err)
 		}
 	}

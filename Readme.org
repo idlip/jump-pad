@@ -61,7 +61,7 @@ The intention is to make it work forever, thus wholly stays vanilla in implement
 | GET    | =/admin=                                   | no    | admin page shell; the page is public, its API is not                         |
 | *      | =/admin/api/*=                             | admin | only registered when =admin_token= is set; see [[#admin][Admin]]                           |
 
-=expiry= accepts days or weeks (=3d=, =2w=), any =time.ParseDuration= string (e.g. =72h=, where =1m= is one minute), or empty for forever.=language= is
+=expiry= accepts days or weeks (=3d=, =2w=), any =time.ParseDuration= string (e.g. =72h=, where =1m= is one minute), a future date (=2027-01-31= lasts to the end of that day), a date and time (=2027-01-31T18:00=), an RFC 3339 time with its offset, or empty for forever. A date with no offset is read in the =timezone= field (an IANA name such as =Asia/Kolkata=); the web page sends the zone of the browser, and an empty field means the zone of the server.=language= is
 a free-form hint (e.g. =python=) used for syntax highlighting on =/view/{id}=; omit for plaintext.
 
 ** Config
@@ -85,6 +85,8 @@ Config file is plain =key=value= (see =deploy/jump-pad.conf.example=).
 param.GET routes are always open.=redirect_prefix=/=paste_prefix= must resolve to different values
 (checked at startup) e.g. set =/r/= and =/p/= for short vanity paths, or leave paste_prefix at its
 default and just set =redirect_prefix = /r/=.
+
+The zone of the server comes from the standard =TZ= environment variable (e.g. =TZ=Asia/Kolkata=, or =Environment=TZ=Asia/Kolkata= in the systemd unit). When it is unset, the zone of the system (=/etc/localtime=) applies. Zone data is built into the binary.
 
 ** Admin
 :PROPERTIES:

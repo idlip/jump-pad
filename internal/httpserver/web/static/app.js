@@ -234,11 +234,18 @@ function resolveExpiry(form) {
   return select.value;
 }
 
+// browserZone names the time zone of this browser, such as "Asia/Kolkata",
+// so the server reads a picked date as the visitor means it.
+function browserZone() {
+  return Intl.DateTimeFormat().resolvedOptions().timeZone;
+}
+
 // submitForm posts form as x-www-form-urlencoded, with the token input as X-Auth-Token, and returns the body text.
 async function submitForm(form, path, tokenInputId) {
   const body = new URLSearchParams(new FormData(form));
   const expiry = resolveExpiry(form);
   if (expiry !== null) body.set("expiry", expiry);
+  body.set("timezone", browserZone());
 
   const token = $(tokenInputId).value;
   const headers = { "Content-Type": "application/x-www-form-urlencoded" };
@@ -618,6 +625,7 @@ async function saveAdminItem(state) {
   const body = {
     slug: $("admin-field-slug").value,
     expiry: $("admin-field-expiry").value,
+    timezone: browserZone(),
   };
   if (kind === "redirect") {
     body.target_url = $("admin-field-target").value;

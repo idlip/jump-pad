@@ -32,6 +32,7 @@ type Input struct {
 	Content  string `json:"content" form:"content"`
 	Language string `json:"language" form:"language"`
 	Expiry   string `json:"expiry" form:"expiry"`
+	Timezone string `json:"timezone" form:"timezone"`
 }
 
 // schema is the DDL for this table, run on every startup.
@@ -161,7 +162,7 @@ func check(in Input, now time.Time) (*int64, error) {
 	if len(in.Content) > MaxBytes {
 		return nil, api.ErrTooLarge
 	}
-	return valid.Expiry(in.Expiry, now)
+	return valid.Expiry(in.Expiry, now, in.Timezone)
 }
 
 // oneRow turns "no row matched" into api.ErrNotFound.

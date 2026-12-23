@@ -24,6 +24,7 @@ func Routes(db *sql.DB, prefix string) []api.Route {
 			{Name: "slug", Description: "Wanted id. A random 12 character id takes its place when this is empty."},
 			{Name: "language", Description: "Language hint for syntax highlighting, such as python."},
 			{Name: "expiry", Description: valid.ExpiryHelp},
+			{Name: "timezone", Description: valid.TimezoneHelp},
 		},
 		Handler: api.LimitBody(MaxBytes, createHandler(db)),
 	}, {

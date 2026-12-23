@@ -8,6 +8,8 @@ Restart=on-failure
 DynamicUser=yes
 StateDirectory=jump-pad
 WorkingDirectory=/var/lib/jump-pad
+# Zone for an expiry date sent with no zone; the system zone when unset.
+#Environment=TZ=Asia/Kolkata
 
 [Install]
 WantedBy=multi-user.target
