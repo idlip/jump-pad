@@ -93,6 +93,23 @@ func TestExpiry(t *testing.T) {
 	}
 }
 
+func TestExpiryReadsDaysAndWeeks(t *testing.T) {
+	now := time.Now()
+	for choice, span := range map[string]time.Duration{
+		"3d":  3 * 24 * time.Hour,
+		"30d": 30 * 24 * time.Hour,
+		"2w":  14 * 24 * time.Hour,
+		"1m":  time.Minute,
+	} {
+		if at, err := Expiry(choice, now); err != nil || *at != now.Add(span).Unix() {
+			t.Fatalf("Expiry(%q) = %v, %v, want now + %v", choice, at, err, span)
+		}
+	}
+	if _, err := Expiry("99999w", now); !errors.Is(err, api.ErrInvalid) {
+		t.Fatalf("Expiry(99999w) = %v, want api.ErrInvalid", err)
+	}
+}
+
 func TestExpiryRefusesNonPositiveDuration(t *testing.T) {
 	now := time.Now()
 	for _, choice := range []string{"-1h", "0s"} {

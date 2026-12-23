@@ -12,6 +12,7 @@ import (
 	"jump-pad/internal/api"
 	"jump-pad/internal/paste"
 	"jump-pad/internal/redirect"
+	"jump-pad/internal/valid"
 )
 
 // Items is the answer of the list route. Pastes carry no content, because
@@ -27,14 +28,14 @@ type Items struct {
 var redirectParams = []api.Param{
 	{Name: "slug", Required: true, Description: "Short name. An edit to a taken name answers 409."},
 	{Name: "target_url", Required: true, Description: "Full http or https URL."},
-	{Name: "expiry", Description: "Empty for forever, or 1d, 1w, 1m, a future date, or a duration such as 72h."},
+	{Name: "expiry", Description: valid.ExpiryHelp},
 }
 
 var pasteParams = []api.Param{
 	{Name: "content", Required: true, Description: "The text to store. The cap is 500 KB."},
 	{Name: "slug", Required: true, Description: "The paste id. An edit to a taken id answers 409."},
 	{Name: "language", Description: "Language hint for syntax highlighting."},
-	{Name: "expiry", Description: "Empty for forever, or 1d, 1w, 1m, a future date, or a duration such as 72h."},
+	{Name: "expiry", Description: valid.ExpiryHelp},
 }
 
 // Routes returns every admin API route. The server registers these only

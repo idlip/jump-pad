@@ -61,7 +61,7 @@ The intention is to make it work forever, thus wholly stays vanilla in implement
 | GET    | =/admin=                                   | no    | admin page shell; the page is public, its API is not                         |
 | *      | =/admin/api/*=                             | admin | only registered when =admin_token= is set; see [[#admin][Admin]]                           |
 
-=expiry= accepts =1d=, =1w=, =1m=, any =time.ParseDuration= string (e.g. =72h=), or empty for forever.=language= is
+=expiry= accepts days or weeks (=3d=, =2w=), any =time.ParseDuration= string (e.g. =72h=, where =1m= is one minute), or empty for forever.=language= is
 a free-form hint (e.g. =python=) used for syntax highlighting on =/view/{id}=; omit for plaintext.
 
 ** Config

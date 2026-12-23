@@ -7,6 +7,7 @@ import (
 	"net"
 	"net/url"
 	"regexp"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -107,19 +108,25 @@ func TargetURL(raw string) (string, error) {
 // date and datetime-local input shapes that the frontend sends.
 var absoluteDateFormats = []string{"2006-01-02", "2006-01-02T15:04"}
 
+// ExpiryHelp describes the accepted expiry values. Every route that takes
+// an expiry prints it in the route docs.
+const ExpiryHelp = "Empty for forever, or days or weeks such as 3d or 2w, a future date, or a duration such as 72h."
+
+// dayPattern reads "3d" or "2w". Four digits at most, so 9999w still fits
+// in a time.Duration.
+var dayPattern = regexp.MustCompile(`^([1-9][0-9]{0,3})([dw])$`)
+
 // Expiry turns a user expiry choice into an absolute unix time, or nil for
-// "no expiry". It accepts "", "forever", "permanent", "1d", "1w", "1m", an
-// absolute future date, or any duration that time.ParseDuration reads.
+// "no expiry". It accepts "", "forever", "permanent", days or weeks such as
+// "3d" or "2w", an absolute future date, or any duration that
+// time.ParseDuration reads, where "1m" is one minute.
 func Expiry(choice string, now time.Time) (*int64, error) {
 	switch choice {
 	case "", "forever", "permanent":
 		return nil, nil
-	case "1d":
-		return unixPointer(now.Add(24 * time.Hour)), nil
-	case "1w":
-		return unixPointer(now.Add(7 * 24 * time.Hour)), nil
-	case "1m":
-		return unixPointer(now.Add(30 * 24 * time.Hour)), nil
+	}
+	if span, ok := dayDuration(choice); ok {
+		return unixPointer(now.Add(span)), nil
 	}
 
 	for _, layout := range absoluteDateFormats {
@@ -139,6 +146,20 @@ func Expiry(choice string, now time.Time) (*int64, error) {
 		return nil, api.Invalid("expiry duration %q must be more than zero", choice)
 	}
 	return unixPointer(now.Add(span)), nil
+}
+
+// dayDuration reads days or weeks, which time.ParseDuration does not know.
+func dayDuration(choice string) (time.Duration, bool) {
+	match := dayPattern.FindStringSubmatch(choice)
+	if match == nil {
+		return 0, false
+	}
+	count, _ := strconv.Atoi(match[1]) // the pattern allows digits only
+	days := count
+	if match[2] == "w" {
+		days = count * 7
+	}
+	return time.Duration(days) * 24 * time.Hour, true
 }
 
 // unixPointer boxes a unix time, so it fits a nullable database column.

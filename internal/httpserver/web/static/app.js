@@ -585,7 +585,7 @@ function openAdminDialog(kind, row) {
 // expiry box means forever, and not "keep what it has now".
 function adminExpiryHint(row) {
   const rules =
-    "Empty means forever. Also takes 1d, 1w, 1m, a date such as 2027-01-01, or a duration such as 72h.";
+    "Empty means forever. Also takes days or weeks such as 3d or 2w, a date such as 2027-01-01, or a duration such as 72h.";
   if (!row) return rules;
   const now = row.expires_at === null ? "forever" : formatUnix(row.expires_at);
   return "Now: " + now + ". A save replaces it. " + rules;

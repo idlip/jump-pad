@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"jump-pad/internal/api"
+	"jump-pad/internal/valid"
 )
 
 // Routes returns the public routes of this feature. The create route
@@ -22,7 +23,7 @@ func Routes(db *sql.DB, prefix string) []api.Route {
 			{Name: "content", Required: true, Description: "The text to store. The cap is 500 KB."},
 			{Name: "slug", Description: "Wanted id. A random 12 character id takes its place when this is empty."},
 			{Name: "language", Description: "Language hint for syntax highlighting, such as python."},
-			{Name: "expiry", Description: "Empty for forever, or 1d, 1w, 1m, a future date, or a duration such as 72h."},
+			{Name: "expiry", Description: valid.ExpiryHelp},
 		},
 		Handler: api.LimitBody(MaxBytes, createHandler(db)),
 	}, {
