@@ -45,7 +45,7 @@
           mkRelease = { goos, goarch }:
             pkgs.buildGoModule {
               pname = "jump-pad";
-              version = "0.1.0";
+              version = "0.2.0";
               src = ./.;
               vendorHash = "sha256-gm6nBYo7+h0lupWEfUDq29/PC1InriKoDchqQvaOn14=";
               subPackages = [ "cmd/jump-pad" ];
@@ -65,7 +65,7 @@
         {
           default = pkgs.buildGoModule {
             pname = "jump-pad";
-            version = "0.1.0";
+            version = "0.2.0";
             src = ./.;
             vendorHash = "sha256-gm6nBYo7+h0lupWEfUDq29/PC1InriKoDchqQvaOn14=";
             subPackages = [ "cmd/jump-pad" ];
