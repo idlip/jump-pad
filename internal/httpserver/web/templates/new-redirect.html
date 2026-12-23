@@ -1,26 +1,33 @@
 {{ define "new-redirect" }}
   {{ template "top" . }}
   <main>
-    <h1>New link</h1>
     {{ if .Created }}
-      <figure>
-        <pre><samp><data value="201">201 Created</data>
-<a href="{{ .Created }}">{{ .Created }}</a></samp></pre>
-        <figcaption>
-          <button type="button" data-copy="{{ .Created }}" hidden>
-            Copy link
-          </button>
-        </figcaption>
-      </figure>
+      {{ $link := print .BaseURL .RedirectPrefix .Created }}
+      <h1>Your short link is ready</h1>
+      <p id="made">
+        <a href="{{ $link }}">{{ .LinkStart }}<wbr />{{ .Created }}</a>
+      </p>
+      <p id="share">
+        <button type="button" data-copy="{{ $link }}" hidden>Copy link</button>
+        <button type="button" data-share="{{ $link }}" hidden>Share</button>
+      </p>
+      <h2>Make another</h2>
+    {{ else }}
+      <h1>Give a long link a short name</h1>
     {{ end }}
     {{ template "refusal" . }}
     {{ template "link-form" . }}
-    <figure>
-      {{/* prettier-ignore-start */}}
-<pre><kbd>curl{{if .TokenRequired}} -H "X-Auth-Token: $TOKEN"{{end}} -d slug=docs -d target_url=https://example.com/page -d expiry=1w {{ .BaseURL }}/redirects</kbd></pre>
-      {{/* prettier-ignore-end */}}
-      <figcaption>The same request from a terminal.</figcaption>
-    </figure>
+    <details>
+      <summary>Use it from a terminal</summary>
+      <figure>
+        {{/* prettier-ignore-start */}}
+<pre><kbd>curl{{if .TokenRequired}} -H "X-Auth-Token: $TOKEN"{{end}} -d slug=docs -d target_url=https://example.com/page -d expiry=1w {{ .BaseURL }}/redirects</kbd>
+<samp><data value="201">201 Created</data>
+{{ .BaseURL }}{{ .RedirectPrefix }}docs</samp></pre>
+        {{/* prettier-ignore-end */}}
+        <figcaption>The same request as this form.</figcaption>
+      </figure>
+    </details>
   </main>
   {{ template "bottom" . }}
 {{ end }}

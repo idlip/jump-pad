@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"strings"
 	"sync"
 	"time"
 
@@ -22,6 +23,7 @@ type pageData struct {
 	BaseURL        string
 	RedirectPrefix string
 	PastePrefix    string
+	LinkStart      string // the start of every short link as people read it, such as jp.example/
 	TokenRequired  bool
 	AdminEnabled   bool
 	Highlight      bool // loads highlight.js, on the read page only
@@ -41,7 +43,7 @@ type viewPage struct {
 }
 
 // formPage is what a create form reads: the values sent, the error of the
-// last try, and the link a create made.
+// last try, and the name of the link a create made.
 type formPage struct {
 	pageData
 	Values        url.Values
@@ -126,7 +128,7 @@ func (s *Server) newRedirectPage(w http.ResponseWriter, r *http.Request) {
 	page := s.formPage("New link", nil, nil)
 	if created := r.URL.Query().Get("created"); created != "" {
 		if one, err := redirect.Get(s.db, created); err == nil {
-			page.Created = s.base + s.redirectPrefix + one.Slug
+			page.Created = one.Slug
 		}
 	}
 	s.render(w, http.StatusOK, "new-redirect", page)
@@ -266,12 +268,14 @@ func (s *Server) pages() (*template.Template, error) {
 
 // pageData fills the fields that every page shares.
 func (s *Server) pageData(title, description string) pageData {
+	_, host, _ := strings.Cut(s.base, "://")
 	return pageData{
 		Title:          title,
 		Description:    description,
 		BaseURL:        s.base,
 		RedirectPrefix: s.redirectPrefix,
 		PastePrefix:    s.pastePrefix,
+		LinkStart:      host + s.redirectPrefix,
 		TokenRequired:  s.cfg.AuthToken != "",
 		AdminEnabled:   s.cfg.AdminToken != "",
 	}
@@ -299,6 +303,6 @@ func (s *Server) render(w http.ResponseWriter, status int, name string, data any
 func (s *Server) landing(w http.ResponseWriter, r *http.Request) {
 	page := s.formPage("", nil, nil)
 	page.Title = "jump-pad, short links and pastes"
-	page.Description = "Short links and pastes over plain HTTP, from a form or from curl."
+	page.Description = "Give a long link a short name, or share some text."
 	s.render(w, http.StatusOK, "landing", page)
 }

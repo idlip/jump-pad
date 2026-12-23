@@ -37,6 +37,9 @@ func TestLandingServesTheLinkForm(t *testing.T) {
 	if !strings.Contains(body, `action="/new-redirect"`) || !strings.Contains(body, `name="slug"`) || !strings.Contains(body, `name="expiry"`) {
 		t.Fatalf("landing lacks the link form:\n%s", body)
 	}
+	if !strings.Contains(body, ">jp.example/<") {
+		t.Fatalf("landing does not start the short link with the host and no scheme:\n%s", body)
+	}
 }
 
 func TestLinkFormCreatesThenShowsTheLink(t *testing.T) {
@@ -46,8 +49,8 @@ func TestLinkFormCreatesThenShowsTheLink(t *testing.T) {
 		t.Fatalf("post = %d, Location %q", posted.Code, posted.Header().Get("Location"))
 	}
 	shown := send(t, h, "GET", "/new-redirect?created=docs", "", "").Body.String()
-	if !strings.Contains(shown, testBase+"/docs") || !strings.Contains(shown, `<data value="201">`) {
-		t.Fatalf("the form does not show the new link:\n%s", shown)
+	if !strings.Contains(shown, `data-copy="`+testBase+`/docs"`) || !strings.Contains(shown, `data-share="`+testBase+`/docs"`) {
+		t.Fatalf("the page does not offer the new link to copy and share:\n%s", shown)
 	}
 }
 

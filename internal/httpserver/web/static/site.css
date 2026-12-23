@@ -1,11 +1,14 @@
-/* Hallmark · shape: app screen · genre: modern-minimal · theme: custom · redesign: full
- * idea: "every screen is the HTTP exchange it performs: the form is the request, the answer is the response, colour is the status code"
- * vibe: "curl on paper, dense, plain, exact"
- * paper: #ffffff (Modus Operandi) / #000000 (Haki) · accent: #005e8b / #5fd7af, base0C of each, the owner's own schemes · display: IBM Plex Sans 600 · body: IBM Plex Sans · outlier: IBM Plex Mono (the exchange, slugs, the wordmark)
- * nav: one top bar, wordmark and two destinations · signature: the request and its answer, the same shape on every screen · states: full (landing has no data)
- * axes: light-and-dark/grotesk-sans/chromatic-cyan · posture: restrained, status colours carry meaning only · contrast: pass (every text pair 4.8:1 or more on both papers, checked by script) · v2.0.0 */
-/* Hallmark · pre-emit critique: P2 H2 E2 S2 R1 V2 · weakest: R, the landing repeats one exchange shape twice; kept, because the repetition is the lesson */
-/* Hallmark · waive 64 · body > header a[aria-label] is the wordmark, not a label · fonts.md gives the wordmark the outlier face, and Plex Mono is the outlier here */
+/* Hallmark · shape: app screen · genre: playful · theme: custom · redesign: full (public pages; admin kept)
+ * idea: "the address is the main thing: you write the end of your own link on a line, and it comes back at the same size, ready to share"
+ * vibe: "a name tag for a link, plain and warm"
+ * paper: #ffffff (Modus Operandi) / #000000 (Haki) · accent: #005e8b / #5fd7af, base0C of each, the owner's own schemes · display: IBM Plex Sans 600 · body: IBM Plex Sans · outlier: IBM Plex Mono (the terminal block and pastes)
+ * nav: one top bar, wordmark and two destinations · signature: the address line, the same line in the form and in the result · states: empty form, refused, made
+ * axes: light-and-dark/grotesk-sans/chromatic-cyan · posture: restrained, the accent marks the line you write on and the main action · contrast: checked by sloplint --render · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V4 · weakest: S, a form under a heading is every shortener; the address line itself is the field, so the page shows the link before it exists */
+/* Hallmark · waive 39b · #slug only, 62px at 1440 · the address line is set at display size, so its height is its type */
+/* Hallmark · waive 49b · #made a only, at 320px · a long link must wrap; a <wbr> breaks it after the host, never inside the name */
+/* Hallmark · reworded "Short links and pastes over plain HTTP" and "New link" to "Give a long link a short name" · the page leads with the task; the HTTP words moved into "Use it from a terminal" */
+/* Hallmark · dropped 1 day, 1 week, 30 days from view · they stay in the expiry select, now inside "More options", closed by default */
 
 /* The palette is base16 (https://github.com/chriskempson/base16): swap the
    --base0X pairs for any published scheme to reskin every page. Each slot
@@ -31,6 +34,7 @@
   --base0E: light-dark(#531ab6, #ab82ff);
   --base0F: light-dark(#a0132f, #248f6c);
   --color-accent: var(--base0C); /* jump: links, 302, the primary action */
+  --color-accent-ink: var(--base00); /* text on an accent fill */
   --color-focus: var(--color-accent);
 
   --font-sans: "IBM Plex Sans", ui-sans-serif, sans-serif;
@@ -38,7 +42,8 @@
   --measure: 64rem;
   --gutter: 1.5rem;
   --text-lead: 1.125rem;
-  --text-head: 1.728rem;
+  --text-head: 1.375rem;
+  --text-address: 1.75rem;
 
   --mdst-color-bg: var(--base00);
   --mdst-color-fg: var(--base05);
@@ -88,6 +93,7 @@ body {
 body {
   color-scheme: light dark;
   font-synthesis: none;
+  scrollbar-color: var(--base03) var(--base00);
 }
 :focus-visible {
   outline: 2px solid var(--color-focus);
@@ -127,7 +133,6 @@ body > header a:hover {
   color: var(--color-accent);
 }
 body > header a[aria-label] {
-  font-family: var(--font-mono);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -151,11 +156,6 @@ h1 {
 }
 h2 {
   font-size: var(--text-lead);
-}
-main > p:first-of-type {
-  font-size: var(--text-lead);
-  color: var(--base04);
-  max-width: 60ch;
 }
 
 a {
@@ -223,43 +223,41 @@ data[value="410"] {
   text-decoration: line-through;
 }
 
-main > nav ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-  padding: 0;
-  list-style: none;
-}
-main > nav a,
-button[type="submit"] {
+/* One main action per screen, filled with the accent. Other buttons are
+   outlined. On a phone they span the width, so a thumb finds them. */
+button[type="submit"],
+#share button {
   display: inline-flex;
+  justify-content: center;
   white-space: nowrap;
   align-items: center;
-  min-height: 2.5rem;
-  padding-inline: 1rem;
+  min-height: 3rem;
+  padding-inline: 1.25rem;
   border: 1px solid var(--color-accent);
   font-weight: 600;
-  text-decoration: none;
+  cursor: pointer;
   transition:
     background-color 120ms ease-out,
     color 120ms ease-out;
 }
-main > nav li:first-child a,
-button[type="submit"] {
+button[type="submit"],
+button[data-copy] {
   background: var(--color-accent);
-  color: var(--base00);
+  color: var(--color-accent-ink);
 }
-main > nav a:hover {
-  background: var(--base01);
-  color: var(--base05);
+button[data-share] {
+  background: none;
+  color: var(--color-accent);
 }
-main > nav li:first-child a:hover,
-button[type="submit"]:hover {
+button[type="submit"]:hover,
+button[data-copy]:hover {
   background: var(--base05);
   border-color: var(--base05);
   color: var(--base00);
 }
-main > nav a:active,
+button[data-share]:hover {
+  background: var(--base01);
+}
 button:active {
   transform: translateY(1px);
 }
@@ -289,9 +287,97 @@ textarea {
   font-size: 0.9375rem;
   resize: vertical;
 }
-button[type="submit"] {
-  justify-self: start;
-  cursor: pointer;
+@media (min-width: 40rem) {
+  :root {
+    --text-head: 1.728rem;
+    --text-address: 2.5rem;
+  }
+  button[type="submit"] {
+    justify-self: start;
+  }
+}
+
+/* The address line: the end of the link is written on a line, at the size
+   it will be read. When the start is long, the field wraps below it. */
+#address,
+#made {
+  font-size: var(--text-address);
+  line-height: 1.25;
+}
+#address {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+}
+#link-start {
+  color: var(--base03);
+  overflow-wrap: anywhere;
+}
+#slug {
+  flex: 1 1 8ch;
+  min-width: 0;
+  padding: 0.125em 0;
+  border: 0;
+  border-bottom: 2px solid var(--color-accent);
+  background: none;
+  font: inherit;
+  color: var(--base05);
+}
+
+/* The made link: the same line, now a link to share. */
+#made {
+  overflow-wrap: anywhere;
+}
+#made a {
+  color: var(--base05);
+  text-decoration: underline 2px var(--color-accent);
+  text-underline-offset: 0.2em;
+}
+#share {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  max-width: 40rem;
+}
+#share button {
+  flex: 1 1 10rem;
+}
+#share:not(:has(button:not([hidden]))) {
+  display: none;
+}
+
+/* A disclosure keeps extras out of the way. modest-ui draws its marker with
+   a data: image, which the content security policy blocks, so the marker
+   is text. */
+details {
+  border: 0;
+  background: none;
+}
+details > summary {
+  padding: 0.5rem 0;
+  color: var(--base04);
+  font-weight: 400;
+}
+details > summary::before {
+  content: "+";
+  width: 1ch;
+  -webkit-mask-image: none;
+  mask-image: none;
+  background: none;
+  transform: none;
+}
+details[open] > summary::before {
+  content: "\2212";
+  transform: none;
+}
+details[open]::details-content {
+  padding: 0;
+  border-top: 0;
+}
+main > details {
+  margin-top: 3rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--base02);
 }
 p[role="alert"] {
   padding: 0.75rem 1rem;
@@ -460,12 +546,12 @@ td details {
   margin-left: 0.75rem;
   vertical-align: top;
 }
-summary {
+td summary {
   list-style: none;
   cursor: pointer;
   color: var(--base08);
 }
-summary::before {
+td summary::before {
   display: none;
 }
 details[open] form {

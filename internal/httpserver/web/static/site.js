@@ -15,6 +15,18 @@ for (const button of document.querySelectorAll("button[data-copy]")) {
   });
 }
 
+// Show each share button where the browser has a share sheet, such as on a
+// phone. A visitor who closes the sheet is not an error.
+for (const button of document.querySelectorAll("button[data-share]")) {
+  if (!navigator.share) break;
+  button.hidden = false;
+  button.addEventListener("click", () =>
+    navigator.share({ url: button.dataset.share }).catch((error) => {
+      if (error.name !== "AbortError") throw error;
+    }),
+  );
+}
+
 // Highlight a paste when highlight.js is on the page. An empty or unknown
 // language falls back to auto-detect. Without the script, the text stays
 // plain.
