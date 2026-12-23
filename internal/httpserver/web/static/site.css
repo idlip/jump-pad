@@ -1,0 +1,294 @@
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: custom · redesign: full
+ * idea: "every screen is the HTTP exchange it performs: the form is the request, the answer is the response, colour is the status code"
+ * vibe: "curl on paper, dense, plain, exact"
+ * paper: oklch(97.5% 0.004 80) / oklch(17% 0.01 60) · accent: oklch(52% 0.13 50) / oklch(76% 0.14 55) · display: IBM Plex Sans 600 · body: IBM Plex Sans · outlier: IBM Plex Mono (the exchange, slugs, the wordmark)
+ * nav: one top bar, wordmark and two destinations · signature: the request and its answer, the same shape on every screen · states: full (landing has no data)
+ * axes: light/grotesk-sans/chromatic-orange · posture: restrained, status colours carry meaning only · contrast: pass (every text pair 4.5:1 or more, checked by script) · v2.0.0 */
+/* Hallmark · pre-emit critique: P2 H2 E2 S2 R1 V2 · weakest: R, the landing repeats one exchange shape twice; kept, because the repetition is the lesson */
+/* Hallmark · waive 64 · body > header a[aria-label] is the wordmark, not a label · fonts.md gives the wordmark the outlier face, and Plex Mono is the outlier here */
+
+/* The palette is base16 (https://github.com/chriskempson/base16): swap the
+   --base0X pairs for any published scheme to reskin every page. Each slot
+   has one job here: 09 jumps (links, 302, the primary action), 0B is
+   created (201), 08 is a fault (4xx), and 03 is gone (410). */
+:root {
+  color-scheme: light dark;
+  --base00: light-dark(oklch(97.5% 0.004 80), oklch(17% 0.01 60)); /* paper */
+  --base01: light-dark(
+    oklch(94.5% 0.006 80),
+    oklch(21% 0.012 60)
+  ); /* paper of the exchange */
+  --base02: light-dark(
+    oklch(89% 0.008 80),
+    oklch(30% 0.012 60)
+  ); /* rules, selection */
+  --base03: light-dark(
+    oklch(50% 0.01 60),
+    oklch(68% 0.01 60)
+  ); /* muted, gone */
+  --base04: light-dark(
+    oklch(38% 0.01 60),
+    oklch(80% 0.008 60)
+  ); /* second ink */
+  --base05: light-dark(oklch(22% 0.01 60), oklch(92% 0.008 60)); /* ink */
+  --base06: light-dark(oklch(16% 0.01 60), oklch(95% 0.006 60));
+  --base07: light-dark(oklch(12% 0.01 60), oklch(98% 0.004 60));
+  --base08: light-dark(oklch(50% 0.17 27), oklch(72% 0.15 27)); /* fault */
+  --base09: light-dark(oklch(52% 0.13 50), oklch(76% 0.14 55)); /* jump */
+  --base0A: light-dark(oklch(50% 0.1 85), oklch(82% 0.12 85));
+  --base0B: light-dark(oklch(50% 0.12 150), oklch(76% 0.13 150)); /* created */
+  --base0C: light-dark(oklch(50% 0.08 200), oklch(78% 0.08 200));
+  --base0D: light-dark(oklch(50% 0.11 250), oklch(76% 0.1 250));
+  --base0E: light-dark(oklch(50% 0.12 320), oklch(76% 0.1 320));
+  --base0F: light-dark(oklch(48% 0.08 45), oklch(72% 0.07 45));
+  --color-focus: light-dark(oklch(55% 0.14 50), oklch(78% 0.13 55));
+
+  --font-sans: "IBM Plex Sans", ui-sans-serif, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --measure: 64rem;
+  --gutter: 1.5rem;
+  --text-lead: 1.125rem;
+  --text-head: 1.728rem;
+
+  --mdst-color-bg: var(--base00);
+  --mdst-color-fg: var(--base05);
+  --mdst-color-muted: var(--base03);
+  --mdst-color-border: var(--base02);
+  --mdst-color-danger: var(--base08);
+  --mdst-color-success: var(--base0B);
+  --mdst-color-warning: var(--base0A);
+  --mdst-color-focus: var(--color-focus);
+  --mdst-font-sans: var(--font-sans);
+  --mdst-font-mono: var(--font-mono);
+}
+
+@font-face {
+  font-family: "IBM Plex Sans";
+  src: url("/static/vendor/fonts/ibm-plex-sans-latin-400-normal.woff2")
+    format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "IBM Plex Sans";
+  src: url("/static/vendor/fonts/ibm-plex-sans-latin-600-normal.woff2")
+    format("woff2");
+  font-weight: 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url("/static/vendor/fonts/ibm-plex-mono-latin-400-normal.woff2")
+    format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url("/static/vendor/fonts/ibm-plex-mono-latin-600-normal.woff2")
+    format("woff2");
+  font-weight: 600;
+  font-display: swap;
+}
+
+html,
+body {
+  overflow-x: clip;
+}
+body {
+  color-scheme: light dark;
+  font-synthesis: none;
+}
+:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+::selection {
+  background: var(--base02);
+  color: var(--base05);
+}
+
+body > header,
+main,
+body > footer {
+  width: min(100% - 2 * var(--gutter), var(--measure));
+  margin-inline: auto;
+}
+
+body > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.5rem;
+  min-height: 3.5rem;
+  border-bottom: 1px solid var(--base02);
+}
+body > header nav ul {
+  display: flex;
+  gap: 1.25rem;
+  padding: 0;
+  list-style: none;
+}
+body > header a {
+  color: var(--base05);
+  text-decoration: none;
+}
+body > header a:hover {
+  color: var(--base09);
+}
+body > header a[aria-label] {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+main {
+  padding-block: 2.5rem 4rem;
+}
+main > * + * {
+  margin-top: 1.5rem;
+}
+h1,
+h2 {
+  font-weight: 600;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+  min-width: 0;
+}
+h1 {
+  font-size: var(--text-head);
+  line-height: 1.2;
+}
+h2 {
+  font-size: var(--text-lead);
+}
+main > p:first-of-type {
+  font-size: var(--text-lead);
+  color: var(--base04);
+  max-width: 60ch;
+}
+
+a {
+  color: var(--base09);
+  text-underline-offset: 0.16em;
+}
+a:active {
+  color: var(--base05);
+}
+
+/* The exchange: the request a person types, and the answer that comes back. */
+figure pre {
+  margin: 0;
+  padding: 1rem 1.25rem;
+  overflow-x: auto;
+  background: var(--base01);
+  border-left: 2px solid var(--base09);
+  font-family: var(--font-mono);
+  font-size: 0.9375rem;
+  line-height: 1.6;
+}
+figure kbd {
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  font: inherit;
+  color: var(--base05);
+}
+figure kbd::before {
+  content: "$ ";
+  color: var(--base03);
+  user-select: none;
+}
+figure samp {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  white-space: inherit;
+  overflow-wrap: normal;
+  color: var(--base04);
+}
+figcaption {
+  margin-top: 0.5rem;
+  color: var(--base03);
+  font-size: 0.875rem;
+}
+
+/* Colour is the status code. */
+data[value^="2"] {
+  color: var(--base0B);
+  font-weight: 600;
+}
+data[value^="3"] {
+  color: var(--base09);
+  font-weight: 600;
+}
+data[value^="4"] {
+  color: var(--base08);
+  font-weight: 600;
+}
+data[value="410"] {
+  color: var(--base03);
+  text-decoration: line-through;
+}
+
+main > nav ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  padding: 0;
+  list-style: none;
+}
+main > nav a {
+  display: inline-flex;
+  white-space: nowrap;
+  align-items: center;
+  min-height: 2.5rem;
+  padding-inline: 1rem;
+  border: 1px solid var(--base09);
+  font-weight: 600;
+  text-decoration: none;
+  transition:
+    background-color 120ms ease-out,
+    color 120ms ease-out;
+}
+main > nav li:first-child a {
+  background: var(--base09);
+  color: var(--base00);
+}
+main > nav a:hover {
+  background: var(--base01);
+  color: var(--base05);
+}
+main > nav li:first-child a:hover {
+  background: var(--base05);
+  border-color: var(--base05);
+  color: var(--base00);
+}
+main > nav a:active {
+  transform: translateY(1px);
+}
+
+body > footer {
+  padding-block: 1rem 2rem;
+  border-top: 1px solid var(--base02);
+  color: var(--base03);
+  font-size: 0.875rem;
+}
+body > footer ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.25rem;
+  padding: 0;
+  list-style: none;
+}
+body > footer a {
+  color: var(--base04);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition-duration: 0.01ms !important;
+  }
+}

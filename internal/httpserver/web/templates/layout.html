@@ -1,0 +1,35 @@
+{{define "top"}}<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{{.Title}}</title>
+    <meta name="description" content="{{.Description}}" />
+    <link rel="stylesheet" href="/static/vendor/modest-ui.min.css" />
+    <link rel="stylesheet" href="/static/site.css" />
+  </head>
+  <body class="mdst-ui">
+    <header>
+      <a href="/" aria-label="jump-pad, home">jump-pad</a>
+      <nav aria-label="Main">
+        <ul>
+          <li><a href="/new-redirect">New link</a></li>
+          <li><a href="/new-paste">New paste</a></li>
+          {{if .AdminEnabled}}
+          <li><a href="/admin">Admin</a></li>
+          {{end}}
+        </ul>
+      </nav>
+    </header>
+    {{end}} {{define "bottom"}}
+    <footer>
+      <ul>
+        <li>
+          <a href="https://github.com/idlip/jump-pad">Source, MIT licence</a>
+        </li>
+        <li><a href="/api/v1/openapi.json">/api/v1/openapi.json</a></li>
+      </ul>
+    </footer>
+  </body>
+</html>
+{{end}}

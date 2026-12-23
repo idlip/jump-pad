@@ -194,7 +194,7 @@ func (s *Server) rootPage(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	s.page(w, r)
+	s.landing(w, r)
 }
 
 // page serves index.html. The client side script picks the section from
