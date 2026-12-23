@@ -26,6 +26,7 @@ var createParams = []api.Param{
 	{Name: "content", Required: true, Description: "The text to store. The cap is 500 KB."},
 	{Name: "slug", Description: "Wanted id. A random 12 character id takes its place when this is empty."},
 	{Name: "language", Description: "Language hint for syntax highlighting, such as python."},
+	{Name: "start", Description: valid.StartHelp},
 	{Name: "expiry", Description: valid.ExpiryHelp},
 	{Name: "timezone", Description: valid.TimezoneHelp},
 }

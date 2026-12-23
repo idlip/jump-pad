@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"jump-pad/internal/config"
 )
@@ -99,5 +100,27 @@ func TestAPIErrorsAreJSON(t *testing.T) {
 	}
 	if limited.Header().Get("Retry-After") == "" {
 		t.Error("429 has no Retry-After header")
+	}
+}
+
+func TestScheduledLinkAnswers404UntilItsStart(t *testing.T) {
+	server := newServer(t, adminConfig())
+	h := server.Routes()
+	created := decodeJSON(t, send(t, h, "POST", "/api/v1/redirects", `{"slug":"later","target_url":"https://example.com","start":"1h"}`, ""))
+	if created["starts_at"] == nil {
+		t.Fatalf("create answer = %v, want starts_at", created)
+	}
+	if code := send(t, h, "GET", "/later", "", "").Code; code != http.StatusNotFound {
+		t.Fatalf("visit before the start = %d, want 404", code)
+	}
+	if code := send(t, h, "GET", "/api/v1/redirects/later", "", "").Code; code != http.StatusNotFound {
+		t.Fatalf("API read before the start = %d, want 404", code)
+	}
+
+	if _, err := server.db.Exec("UPDATE redirects SET starts_at = ? WHERE slug = 'later'", time.Now().Add(-time.Minute).Unix()); err != nil {
+		t.Fatalf("move the start into the past: %v", err)
+	}
+	if code := send(t, h, "GET", "/later", "", "").Code; code != http.StatusFound {
+		t.Fatalf("visit after the start = %d, want 302", code)
 	}
 }

@@ -158,3 +158,23 @@ func TestReserve(t *testing.T) {
 		t.Fatal("Slug(coupons): want an error after Reserve ran")
 	}
 }
+
+func TestLifetimeAndLive(t *testing.T) {
+	now := time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
+	if _, _, err := Lifetime("2d", "1d", now, ""); !errors.Is(err, api.ErrInvalid) {
+		t.Fatalf("a start after the expiry = %v, want api.ErrInvalid", err)
+	}
+	startsAt, expiresAt, err := Lifetime("1h", "1d", now, "")
+	if err != nil {
+		t.Fatalf("Lifetime: %v", err)
+	}
+	for at, want := range map[time.Time]error{
+		now:                     api.ErrNotFound,
+		now.Add(2 * time.Hour):  nil,
+		now.Add(48 * time.Hour): api.ErrExpired,
+	} {
+		if got := Live(startsAt, expiresAt, at); got != want {
+			t.Errorf("Live at %v = %v, want %v", at, got, want)
+		}
+	}
+}

@@ -20,6 +20,7 @@ type Answer struct {
 var createParams = []api.Param{
 	{Name: "slug", Required: true, Description: "Wanted short name. A taken name gets a numeric suffix."},
 	{Name: "target_url", Required: true, Description: "Full http or https URL to send the visitor to."},
+	{Name: "start", Description: valid.StartHelp},
 	{Name: "expiry", Description: valid.ExpiryHelp},
 	{Name: "timezone", Description: valid.TimezoneHelp},
 }

@@ -12,6 +12,7 @@ import (
 	"jump-pad/internal/auth"
 	"jump-pad/internal/paste"
 	"jump-pad/internal/redirect"
+	"jump-pad/internal/valid"
 )
 
 // The admin session: a cookie that names a session held in memory.
@@ -43,6 +44,7 @@ type redirectRow struct {
 	AdminPath string
 	URL       string
 	Status    int
+	Starts    string // when a row that waits for its start goes live
 	Created   string
 	Expires   string
 }
@@ -54,6 +56,7 @@ type pasteRow struct {
 	AdminPath string
 	URL       string
 	Status    int
+	Starts    string // when a row that waits for its start goes live
 	Created   string
 	Expires   string
 }
@@ -155,24 +158,36 @@ func (s *Server) fillTables(page *adminPage, r *http.Request, now time.Time) err
 	}
 
 	for _, one := range redirects {
-		row := redirectRow{one, one.Slug, "/admin/redirects/" + url.PathEscape(one.Slug), s.base + s.redirectPrefix + one.Slug, http.StatusFound, when(one.CreatedAt), whenExpires(one.ExpiresAt)}
-		if expired(one.ExpiresAt, now) {
-			row.Status = http.StatusGone
-			if !page.ShowExpired {
-				page.Hidden++
-				continue
-			}
+		row := redirectRow{
+			Redirect:  one,
+			Name:      one.Slug,
+			AdminPath: "/admin/redirects/" + url.PathEscape(one.Slug),
+			URL:       s.base + s.redirectPrefix + one.Slug,
+			Status:    rowStatus(http.StatusFound, one.StartsAt, one.ExpiresAt, now),
+			Starts:    whenStarts(one.StartsAt, now),
+			Created:   when(one.CreatedAt),
+			Expires:   whenExpires(one.ExpiresAt),
+		}
+		if row.Status == http.StatusGone && !page.ShowExpired {
+			page.Hidden++
+			continue
 		}
 		page.Redirects = append(page.Redirects, row)
 	}
 	for _, one := range pastes {
-		row := pasteRow{one, one.ID, "/admin/pastes/" + url.PathEscape(one.ID), paste.ViewPrefix + one.ID, http.StatusOK, when(one.CreatedAt), whenExpires(one.ExpiresAt)}
-		if expired(one.ExpiresAt, now) {
-			row.Status = http.StatusGone
-			if !page.ShowExpired {
-				page.Hidden++
-				continue
-			}
+		row := pasteRow{
+			Paste:     one,
+			Name:      one.ID,
+			AdminPath: "/admin/pastes/" + url.PathEscape(one.ID),
+			URL:       paste.ViewPrefix + one.ID,
+			Status:    rowStatus(http.StatusOK, one.StartsAt, one.ExpiresAt, now),
+			Starts:    whenStarts(one.StartsAt, now),
+			Created:   when(one.CreatedAt),
+			Expires:   whenExpires(one.ExpiresAt),
+		}
+		if row.Status == http.StatusGone && !page.ShowExpired {
+			page.Hidden++
+			continue
 		}
 		page.Pastes = append(page.Pastes, row)
 	}
@@ -201,9 +216,24 @@ func sortRows[Row any](rows []Row, by string, key func(Row) (string, *int64)) {
 	}
 }
 
-// expired says whether an expiry time has passed.
-func expired(expiresAt *int64, now time.Time) bool {
-	return expiresAt != nil && now.Unix() > *expiresAt
+// rowStatus is what a visitor gets from a row now: its live status, 404
+// before its start, or 410 after its expiry.
+func rowStatus(liveStatus int, startsAt, expiresAt *int64, now time.Time) int {
+	switch valid.Live(startsAt, expiresAt, now) {
+	case api.ErrNotFound:
+		return http.StatusNotFound
+	case api.ErrExpired:
+		return http.StatusGone
+	}
+	return liveStatus
+}
+
+// whenStarts formats a start that is still ahead, or nothing.
+func whenStarts(startsAt *int64, now time.Time) string {
+	if upcoming(startsAt, now) == nil {
+		return ""
+	}
+	return when(*startsAt)
 }
 
 // endOrForever turns "no expiry" into the largest time, so it sorts last.

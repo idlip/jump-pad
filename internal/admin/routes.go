@@ -28,6 +28,7 @@ type Items struct {
 var redirectParams = []api.Param{
 	{Name: "slug", Required: true, Description: "Short name. An edit to a taken name answers 409."},
 	{Name: "target_url", Required: true, Description: "Full http or https URL."},
+	{Name: "start", Description: valid.StartHelp},
 	{Name: "expiry", Description: valid.ExpiryHelp},
 	{Name: "timezone", Description: valid.TimezoneHelp},
 }
@@ -36,6 +37,7 @@ var pasteParams = []api.Param{
 	{Name: "content", Required: true, Description: "The text to store. The cap is 500 KB."},
 	{Name: "slug", Required: true, Description: "The paste id. An edit to a taken id answers 409."},
 	{Name: "language", Description: "Language hint for syntax highlighting."},
+	{Name: "start", Description: valid.StartHelp},
 	{Name: "expiry", Description: valid.ExpiryHelp},
 	{Name: "timezone", Description: valid.TimezoneHelp},
 }

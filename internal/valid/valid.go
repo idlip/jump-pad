@@ -111,6 +111,10 @@ const ExpiryHelp = "Empty for forever, or days or weeks such as 3d or 2w, a futu
 
 // TimezoneHelp describes the timezone field. Every route that takes an
 // expiry also takes it.
+// StartHelp describes the start field. Every route that takes an expiry
+// also takes it.
+const StartHelp = "Empty to answer at once, or the same forms as expiry. Before it, the row answers 404."
+
 const TimezoneHelp = "IANA zone name, such as Asia/Kolkata, to read an expiry date in. Empty means the zone of the server."
 
 // dayPattern reads "3d" or "2w". Four digits at most, so 9999w still fits
@@ -199,4 +203,32 @@ func dayDuration(choice string) (time.Duration, bool) {
 func unixPointer(at time.Time) *int64 {
 	value := at.Unix()
 	return &value
+}
+
+// Lifetime turns the start and expiry choices into unix times. Both take
+// the grammar of Expiry, and an empty choice means none. A start must come
+// before the expiry, or the row would never be live.
+func Lifetime(start, expiry string, now time.Time, zone string) (startsAt, expiresAt *int64, err error) {
+	if startsAt, err = Expiry(start, now, zone); err != nil {
+		return nil, nil, err
+	}
+	if expiresAt, err = Expiry(expiry, now, zone); err != nil {
+		return nil, nil, err
+	}
+	if startsAt != nil && expiresAt != nil && *startsAt >= *expiresAt {
+		return nil, nil, api.Invalid("start %q must come before expiry %q", start, expiry)
+	}
+	return startsAt, expiresAt, nil
+}
+
+// Live says whether a row may answer a visitor now. Before its start it
+// answers 404, so nobody learns that it exists, and after its expiry 410.
+func Live(startsAt, expiresAt *int64, now time.Time) error {
+	if startsAt != nil && now.Unix() < *startsAt {
+		return api.ErrNotFound
+	}
+	if expiresAt != nil && now.Unix() > *expiresAt {
+		return api.ErrExpired
+	}
+	return nil
 }

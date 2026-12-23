@@ -127,6 +127,7 @@ Counts toward the create limit: ~create_limit~ requests a minute for one client.
 |-------+----------+---------|
 | ~slug~ | yes | Wanted short name. A taken name gets a numeric suffix. |
 | ~target_url~ | yes | Full http or https URL to send the visitor to. |
+| ~start~ | no | Empty to answer at once, or the same forms as expiry. Before it, the row answers 404. |
 | ~expiry~ | no | Empty for forever, or days or weeks such as 3d or 2w, a future date, or a duration such as 72h. |
 | ~timezone~ | no | IANA zone name, such as Asia/Kolkata, to read an expiry date in. Empty means the zone of the server. |
 
@@ -142,6 +143,7 @@ Answers JSON. An error is ~{"error": "..."}~. A token arrives in the ~X-Auth-Tok
 |-------+----------+---------|
 | ~slug~ | yes | Wanted short name. A taken name gets a numeric suffix. |
 | ~target_url~ | yes | Full http or https URL to send the visitor to. |
+| ~start~ | no | Empty to answer at once, or the same forms as expiry. Before it, the row answers 404. |
 | ~expiry~ | no | Empty for forever, or days or weeks such as 3d or 2w, a future date, or a duration such as 72h. |
 | ~timezone~ | no | IANA zone name, such as Asia/Kolkata, to read an expiry date in. Empty means the zone of the server. |
 
@@ -156,6 +158,7 @@ Counts toward the create limit: ~create_limit~ requests a minute for one client.
 | ~content~ | yes | The text to store. The cap is 500 KB. |
 | ~slug~ | no | Wanted id. A random 12 character id takes its place when this is empty. |
 | ~language~ | no | Language hint for syntax highlighting, such as python. |
+| ~start~ | no | Empty to answer at once, or the same forms as expiry. Before it, the row answers 404. |
 | ~expiry~ | no | Empty for forever, or days or weeks such as 3d or 2w, a future date, or a duration such as 72h. |
 | ~timezone~ | no | IANA zone name, such as Asia/Kolkata, to read an expiry date in. Empty means the zone of the server. |
 
@@ -172,6 +175,7 @@ Answers JSON. An error is ~{"error": "..."}~. A token arrives in the ~X-Auth-Tok
 | ~content~ | yes | The text to store. The cap is 500 KB. |
 | ~slug~ | no | Wanted id. A random 12 character id takes its place when this is empty. |
 | ~language~ | no | Language hint for syntax highlighting, such as python. |
+| ~start~ | no | Empty to answer at once, or the same forms as expiry. Before it, the row answers 404. |
 | ~expiry~ | no | Empty for forever, or days or weeks such as 3d or 2w, a future date, or a duration such as 72h. |
 | ~timezone~ | no | IANA zone name, such as Asia/Kolkata, to read an expiry date in. Empty means the zone of the server. |
 
@@ -253,6 +257,7 @@ Answers JSON. An error is ~{"error": "..."}~. A token arrives in the ~X-Auth-Tok
 |-------+----------+---------|
 | ~slug~ | yes | Short name. An edit to a taken name answers 409. |
 | ~target_url~ | yes | Full http or https URL. |
+| ~start~ | no | Empty to answer at once, or the same forms as expiry. Before it, the row answers 404. |
 | ~expiry~ | no | Empty for forever, or days or weeks such as 3d or 2w, a future date, or a duration such as 72h. |
 | ~timezone~ | no | IANA zone name, such as Asia/Kolkata, to read an expiry date in. Empty means the zone of the server. |
 
@@ -266,6 +271,7 @@ Answers JSON. An error is ~{"error": "..."}~. A token arrives in the ~X-Auth-Tok
 |-------+----------+---------|
 | ~slug~ | yes | Short name. An edit to a taken name answers 409. |
 | ~target_url~ | yes | Full http or https URL. |
+| ~start~ | no | Empty to answer at once, or the same forms as expiry. Before it, the row answers 404. |
 | ~expiry~ | no | Empty for forever, or days or weeks such as 3d or 2w, a future date, or a duration such as 72h. |
 | ~timezone~ | no | IANA zone name, such as Asia/Kolkata, to read an expiry date in. Empty means the zone of the server. |
 
@@ -290,6 +296,7 @@ Answers JSON. An error is ~{"error": "..."}~. A token arrives in the ~X-Auth-Tok
 | ~content~ | yes | The text to store. The cap is 500 KB. |
 | ~slug~ | yes | The paste id. An edit to a taken id answers 409. |
 | ~language~ | no | Language hint for syntax highlighting. |
+| ~start~ | no | Empty to answer at once, or the same forms as expiry. Before it, the row answers 404. |
 | ~expiry~ | no | Empty for forever, or days or weeks such as 3d or 2w, a future date, or a duration such as 72h. |
 | ~timezone~ | no | IANA zone name, such as Asia/Kolkata, to read an expiry date in. Empty means the zone of the server. |
 
@@ -304,6 +311,7 @@ Answers JSON. An error is ~{"error": "..."}~. A token arrives in the ~X-Auth-Tok
 | ~content~ | yes | The text to store. The cap is 500 KB. |
 | ~slug~ | yes | The paste id. An edit to a taken id answers 409. |
 | ~language~ | no | Language hint for syntax highlighting. |
+| ~start~ | no | Empty to answer at once, or the same forms as expiry. Before it, the row answers 404. |
 | ~expiry~ | no | Empty for forever, or days or weeks such as 3d or 2w, a future date, or a duration such as 72h. |
 | ~timezone~ | no | IANA zone name, such as Asia/Kolkata, to read an expiry date in. Empty means the zone of the server. |
 

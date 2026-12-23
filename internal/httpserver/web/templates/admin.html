@@ -24,7 +24,7 @@
   <table>
     <thead><tr><th scope="col">Slug</th><th scope="col">Target</th><th scope="col">Created</th><th scope="col">Expires</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
     <tbody>
-      {{range .Redirects}}<tr><td><a href="{{.URL}}">{{.Slug}}</a></td><td><a href="{{.TargetURL}}" rel="noreferrer">{{.TargetURL}}</a></td><td>{{.Created}}</td><td>{{.Expires}}</td><td><data value="{{.Status}}">{{.Status}}</data></td><td>{{template "row-actions" .}}</td></tr>
+      {{range .Redirects}}<tr><td><a href="{{.URL}}">{{.Slug}}</a></td><td><a href="{{.TargetURL}}" rel="noreferrer">{{.TargetURL}}</a></td><td>{{.Created}}</td><td>{{.Expires}}</td><td><data value="{{.Status}}">{{.Status}}</data>{{if .Starts}} until {{.Starts}}{{end}}</td><td>{{template "row-actions" .}}</td></tr>
       {{end}}
     </tbody>
   </table>
@@ -38,7 +38,7 @@
   <table>
     <thead><tr><th scope="col">Id</th><th scope="col">Language</th><th scope="col">Created</th><th scope="col">Expires</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
     <tbody>
-      {{range .Pastes}}<tr><td><a href="{{.URL}}">{{.ID}}</a></td><td>{{or .Language "plaintext"}}</td><td>{{.Created}}</td><td>{{.Expires}}</td><td><data value="{{.Status}}">{{.Status}}</data></td><td>{{template "row-actions" .}}</td></tr>
+      {{range .Pastes}}<tr><td><a href="{{.URL}}">{{.ID}}</a></td><td>{{or .Language "plaintext"}}</td><td>{{.Created}}</td><td>{{.Expires}}</td><td><data value="{{.Status}}">{{.Status}}</data>{{if .Starts}} until {{.Starts}}{{end}}</td><td>{{template "row-actions" .}}</td></tr>
       {{end}}
     </tbody>
   </table>

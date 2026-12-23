@@ -129,3 +129,33 @@ func TestListAndDelete(t *testing.T) {
 		t.Fatalf("second Delete = %v, want api.ErrNotFound", err)
 	}
 }
+
+func TestLookupWaitsForTheStart(t *testing.T) {
+	db := openTest(t)
+	now := time.Now()
+	if _, err := Create(db, Input{Slug: "later", TargetURL: "https://example.com", Start: "1h"}, now); err != nil {
+		t.Fatalf("Create: %v", err)
+	}
+	if _, err := Lookup(db, "later", now); !errors.Is(err, api.ErrNotFound) {
+		t.Fatalf("Lookup before the start = %v, want api.ErrNotFound", err)
+	}
+	if _, err := Lookup(db, "later", now.Add(2*time.Hour)); err != nil {
+		t.Fatalf("Lookup after the start = %v, want the row", err)
+	}
+	if _, err := Get(db, "later"); err != nil {
+		t.Fatalf("Get before the start = %v, want the row for the admin", err)
+	}
+}
+
+func TestMigrateAddsStartsAtToAnOldDatabase(t *testing.T) {
+	db := sqlitetest.Open(t)
+	if _, err := db.Exec(`CREATE TABLE redirects (slug TEXT PRIMARY KEY, target_url TEXT NOT NULL, created_at INTEGER NOT NULL, expires_at INTEGER)`); err != nil {
+		t.Fatalf("seed the old schema: %v", err)
+	}
+	if err := Migrate(db); err != nil {
+		t.Fatalf("Migrate: %v", err)
+	}
+	if _, err := Create(db, Input{Slug: "docs", TargetURL: "https://example.com", Start: "1h"}, time.Now()); err != nil {
+		t.Fatalf("Create after Migrate: %v", err)
+	}
+}

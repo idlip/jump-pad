@@ -43,7 +43,7 @@ func (s *Server) adminKinds() []adminKind {
 		path: "redirects", noun: "link", key: "slug", maxBody: 4096,
 		load: func(name string) (url.Values, *int64, error) {
 			one, err := redirect.Get(s.db, name)
-			return url.Values{"slug": {one.Slug}, "target_url": {one.TargetURL}}, one.ExpiresAt, err
+			return url.Values{"slug": {one.Slug}, "target_url": {one.TargetURL}, "start": {timeValue(upcoming(one.StartsAt, time.Now()))}}, one.ExpiresAt, err
 		},
 		save: func(name string, r *http.Request) error {
 			var in redirect.Input
@@ -61,7 +61,7 @@ func (s *Server) adminKinds() []adminKind {
 		path: "pastes", noun: "paste", key: "id", maxBody: paste.MaxBytes + 4096,
 		load: func(name string) (url.Values, *int64, error) {
 			one, err := paste.Get(s.db, name)
-			return url.Values{"slug": {one.ID}, "content": {one.Content}, "language": {one.Language}}, one.ExpiresAt, err
+			return url.Values{"slug": {one.ID}, "content": {one.Content}, "language": {one.Language}, "start": {timeValue(upcoming(one.StartsAt, time.Now()))}}, one.ExpiresAt, err
 		},
 		save: func(name string, r *http.Request) error {
 			var in paste.Input
@@ -133,9 +133,7 @@ func (s *Server) editForm(kind adminKind, editing bool) http.HandlerFunc {
 				s.pageError(w, err)
 				return
 			}
-			if expiresAt != nil {
-				values.Set("expiry", time.Unix(*expiresAt, 0).Local().Format(time.RFC3339))
-			}
+			values.Set("expiry", timeValue(expiresAt))
 		}
 		s.render(w, http.StatusOK, "admin-edit", s.editPage(kind, name, values, whenExpires(expiresAt), nil))
 	}
@@ -192,4 +190,23 @@ func (s *Server) editPage(kind adminKind, name string, values url.Values, curren
 		page.Error = err.Error()
 	}
 	return page
+}
+
+// timeValue writes a stored time in RFC 3339 with its offset, so a form
+// that sends it back unchanged keeps the same time in any zone. No time
+// gives an empty field.
+func timeValue(unix *int64) string {
+	if unix == nil {
+		return ""
+	}
+	return time.Unix(*unix, 0).Local().Format(time.RFC3339)
+}
+
+// upcoming keeps a start that is still ahead. A start that has passed
+// means the same as no start, and a form must not send a past time back.
+func upcoming(startsAt *int64, now time.Time) *int64 {
+	if startsAt == nil || *startsAt <= now.Unix() {
+		return nil
+	}
+	return startsAt
 }

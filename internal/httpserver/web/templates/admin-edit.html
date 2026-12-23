@@ -29,6 +29,11 @@
     </p>
     {{end}}
     <p>
+      <label for="start">Starts</label>
+      <input id="start" name="start" autocomplete="off" aria-describedby="start-hint" value="{{.Values.Get `start`}}" />
+      <small id="start-hint">Empty means at once. Before it, visitors get 404. Takes the same forms as expiry.</small>
+    </p>
+    <p>
       <label for="expiry">Expiry</label>
       <input id="expiry" name="expiry" autocomplete="off" aria-describedby="expiry-hint" value="{{.Values.Get `expiry`}}" />
       <small id="expiry-hint">Now: {{.Current}}. Empty means forever. Also takes 3d, 2w, 72h, or a date such as 2027-01-31.</small>
