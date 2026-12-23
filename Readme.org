@@ -169,6 +169,8 @@ I bet you it compiles within 4-20 seconds. You can compile it yourself
 
 - =just --list= for all quick commands (build/dev/test/nix-build/clean)
 
+- Backup: =sqlite3 jumppad.db ".backup backup.db"= is safe while the server runs. A plain =cp= of the database file is not, because the newest writes can still sit in the =-wal= file beside it.
+
 ** Tests
 :PROPERTIES:
 :CUSTOM_ID: tests
