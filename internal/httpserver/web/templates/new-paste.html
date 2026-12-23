@@ -1,55 +1,68 @@
 {{ define "new-paste" }}
   {{ template "top" . }}
   <main>
-    <h1>New paste</h1>
+    <h1>Share some text</h1>
     {{ template "refusal" . }}
     <form method="post" action="/new-paste">
       <p>
-        <label for="content">Content</label>
+        <label for="content">Your text</label>
         <textarea
           id="content"
           name="content"
           required
           spellcheck="false"
-          rows="16"
+          rows="12"
         >
 {{ .Values.Get `content` }}</textarea
         >
       </p>
-      <p>
-        <label for="slug">Slug (optional)</label>
-        <input
-          id="slug"
-          name="slug"
-          autocomplete="off"
-          value="{{ .Values.Get `slug` }}"
-        />
-      </p>
-      <p>
-        <label for="language">Language</label>
-        <select id="language" name="language">
-          {{ range .Languages }}
-            <option
-              value="{{ .Value }}"
-              {{ if eq .Value ($.Values.Get `language`) }}selected{{ end }}
-            >
-              {{ .Label }}
-            </option>
-          {{ end }}
-        </select>
-      </p>
-      {{ template "expiry" . }}
+      <details {{ if .Error }}open{{ end }}>
+        <summary>More options</summary>
+        <p>
+          <label for="slug">Short name (optional)</label>
+          <input
+            id="slug"
+            name="slug"
+            autocomplete="off"
+            autocapitalize="off"
+            spellcheck="false"
+            aria-describedby="slug-hint"
+            value="{{ .Values.Get `slug` }}"
+          />
+          <small id="slug-hint"
+            >Without one, the link gets a random name.</small
+          >
+        </p>
+        <p>
+          <label for="language">Language</label>
+          <select id="language" name="language">
+            {{ range .Languages }}
+              <option
+                value="{{ .Value }}"
+                {{ if eq .Value ($.Values.Get `language`) }}selected{{ end }}
+              >
+                {{ .Label }}
+              </option>
+            {{ end }}
+          </select>
+        </p>
+        {{ template "expiry" . }}
+      </details>
       {{ template "token" . }}
-      <button type="submit">Create paste</button>
+      <button type="submit">Share text</button>
     </form>
-    <figure>
-      {{/* prettier-ignore-start */}}
+    <p><a href="/">Or make a short link instead</a></p>
+    <details>
+      <summary>Use it from a terminal</summary>
+      <figure>
+        {{/* prettier-ignore-start */}}
 <pre><kbd>curl{{if .TokenRequired}} -H "X-Auth-Token: $TOKEN"{{end}} --data-urlencode content@notes.txt -d language=go -d expiry=1w {{ .BaseURL }}/pastes</kbd></pre>
-      {{/* prettier-ignore-end */}}
-      <figcaption>
-        The same request from a terminal, with the text read from a file.
-      </figcaption>
-    </figure>
+        {{/* prettier-ignore-end */}}
+        <figcaption>
+          The same request as this form, with the text read from a file.
+        </figcaption>
+      </figure>
+    </details>
   </main>
   {{ template "bottom" . }}
 {{ end }}

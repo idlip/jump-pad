@@ -113,8 +113,9 @@ func TestReadPageShowsThePasteEscaped(t *testing.T) {
 	if !strings.Contains(body, `<data value="200">`) || !strings.Contains(body, "X-Paste-Language: html") {
 		t.Fatalf("read page lacks the exchange:\n%s", body)
 	}
-	if created := send(t, h, "GET", "/view/notes?created=1", "", "").Body.String(); !strings.Contains(created, `<data value="201">`) {
-		t.Fatal("the page after a create does not show 201")
+	created := send(t, h, "GET", "/view/notes?created=1", "", "").Body.String()
+	if !strings.Contains(created, `data-copy="`+testBase+`/pastes/notes"`) || !strings.Contains(created, `data-share="`+testBase+`/pastes/notes"`) {
+		t.Fatalf("the page after a create does not offer the link to copy and share:\n%s", created)
 	}
 }
 
@@ -125,8 +126,8 @@ func TestReadPageOfAGonePasteShowsNoContent(t *testing.T) {
 	expire(t, server, "pastes", "id", "stale")
 
 	gone := send(t, h, "GET", "/view/stale", "", "")
-	if gone.Code != http.StatusGone || strings.Contains(gone.Body.String(), "secret words") {
-		t.Fatalf("expired read page = %d, want 410 with no content:\n%s", gone.Code, gone.Body.String())
+	if gone.Code != http.StatusGone || strings.Contains(gone.Body.String(), "secret words") || !strings.Contains(gone.Body.String(), "This text has expired") {
+		t.Fatalf("expired read page = %d, want 410 that says so in plain words, with no content:\n%s", gone.Code, gone.Body.String())
 	}
 	if code := send(t, h, "GET", "/view/missing", "", "").Code; code != http.StatusNotFound {
 		t.Fatalf("missing read page = %d, want 404", code)

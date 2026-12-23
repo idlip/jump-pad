@@ -5,7 +5,9 @@
       {{ $link := print .BaseURL .RedirectPrefix .Created }}
       <h1>Your short link is ready</h1>
       <p id="made">
-        <a href="{{ $link }}">{{ .LinkStart }}<wbr />{{ .Created }}</a>
+        <a href="{{ $link }}"
+          >{{ .Host }}{{ .RedirectPrefix }}<wbr />{{ .Created }}</a
+        >
       </p>
       <p id="share">
         <button type="button" data-copy="{{ $link }}" hidden>Copy link</button>

@@ -1,36 +1,45 @@
 {{ define "view" }}
   {{ template "top" . }}
   <main>
-    <h1>Paste {{ .ID }}</h1>
-    {{ if .Created }}
-      <figure>
-        <pre><samp><data value="201">201 Created</data>
-<a href="{{ .RawURL }}">{{ .RawURL }}</a></samp></pre>
-        <figcaption>
-          <button type="button" data-copy="{{ .RawURL }}" hidden>
-            Copy link
-          </button>
-        </figcaption>
-      </figure>
+    {{ if .Error }}
+      <h1>
+        {{ if eq .Status 410 }}
+          This text has expired
+        {{ else }}
+          There is no text here
+        {{ end }}
+      </h1>
+      <p>Ask the person who sent you the link for a new one.</p>
+    {{ else if .Created }}
+      <h1>Your text is ready to share</h1>
+      <p id="made">
+        <a href="{{ .RawURL }}"
+          >{{ .Host }}<wbr />{{ .PastePrefix }}<wbr />{{ .ID }}</a
+        >
+      </p>
+      <p id="share">
+        <button type="button" data-copy="{{ .RawURL }}" hidden>
+          Copy link
+        </button>
+        <button type="button" data-share="{{ .RawURL }}" hidden>Share</button>
+      </p>
+    {{ else }}
+      <h1>{{ .ID }}</h1>
     {{ end }}
-    <figure>
-      {{/* prettier-ignore-start */}}
+    {{ if not .Error }}
+      <pre><code data-language="{{ .Paste.Language }}">{{ .Paste.Content }}</code></pre>
+      <p><a href="{{ .RawURL }}">Open as plain text</a></p>
+    {{ end }}
+    <details>
+      <summary>Use it from a terminal</summary>
+      <figure>
+        {{/* prettier-ignore-start */}}
 <pre><kbd>curl {{.RawURL}}</kbd>
 <samp><data value="{{.Status}}">{{.Status}} {{.StatusText}}</data>{{if .Paste.Language}}
 X-Paste-Language: {{.Paste.Language}}{{end}}</samp></pre>
-      {{/* prettier-ignore-end */}}
-      {{ if .Error }}
-        <figcaption>
-          This paste
-          {{ if eq .Status 410 }}has expired{{ else }}does not exist{{ end }},
-          so there is nothing to show.
-        </figcaption>
-      {{ end }}
-    </figure>
-    {{ if not .Error }}
-      <pre><code data-language="{{ .Paste.Language }}">{{ .Paste.Content }}</code></pre>
-      <p><a href="{{ .RawURL }}">Raw text</a></p>
-    {{ end }}
+        {{/* prettier-ignore-end */}}
+      </figure>
+    </details>
   </main>
   {{ template "bottom" . }}
 {{ end }}

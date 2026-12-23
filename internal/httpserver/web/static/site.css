@@ -5,9 +5,11 @@
  * nav: one top bar, wordmark and two destinations · signature: the address line, the same line in the form and in the result · states: empty form, refused, made
  * axes: light-and-dark/grotesk-sans/chromatic-cyan · posture: restrained, the accent marks the line you write on and the main action · contrast: checked by sloplint --render · v2.0.0 */
 /* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V4 · weakest: S, a form under a heading is every shortener; the address line itself is the field, so the page shows the link before it exists */
-/* Hallmark · waive 39b · #slug only, 62px at 1440 · the address line is set at display size, so its height is its type */
+/* Hallmark · waive 39b · #address input only, 62px at 1440 · the address line is set at display size, so its height is its type */
 /* Hallmark · waive 49b · #made a only, at 320px · a long link must wrap; a <wbr> breaks it after the host, never inside the name */
 /* Hallmark · reworded "Short links and pastes over plain HTTP" and "New link" to "Give a long link a short name" · the page leads with the task; the HTTP words moved into "Use it from a terminal" */
+/* Hallmark · reworded "New paste" to "Share some text", and "Paste <id>" to the id alone · the read page names the text, not the tool */
+/* Hallmark · dropped the host from view in the 201 exchange · the made link shows it, and the exchange sits in "Use it from a terminal" */
 /* Hallmark · dropped 1 day, 1 week, 30 days from view · they stay in the expiry select, now inside "More options", closed by default */
 
 /* The palette is base16 (https://github.com/chriskempson/base16): swap the
@@ -313,7 +315,7 @@ textarea {
   color: var(--base03);
   overflow-wrap: anywhere;
 }
-#slug {
+#address input {
   flex: 1 1 8ch;
   min-width: 0;
   padding: 0.125em 0;
@@ -384,17 +386,6 @@ p[role="alert"] {
   border-left: 2px solid var(--base08);
   background: var(--base01);
 }
-figcaption button {
-  min-height: 2rem;
-  padding-inline: 0.75rem;
-  border: 1px solid var(--base02);
-  background: none;
-  color: var(--base05);
-  cursor: pointer;
-}
-figcaption button:hover {
-  border-color: var(--color-accent);
-}
 
 body > footer {
   padding-block: 1rem 2rem;
@@ -419,7 +410,8 @@ body > footer a {
   }
 }
 
-/* A paste is the body of the answer. */
+/* A paste is the body of the answer. Plain text wraps, so notes read on a
+   phone; code keeps its lines and scrolls. */
 main > pre {
   padding: 1rem 1.25rem;
   overflow-x: auto;
@@ -429,6 +421,10 @@ main > pre {
   font-size: 0.9375rem;
   line-height: 1.55;
   tab-size: 4;
+}
+main > pre:has(> code[data-language=""]) {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 main > pre code {
   padding: 0;

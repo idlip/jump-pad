@@ -23,7 +23,7 @@ type pageData struct {
 	BaseURL        string
 	RedirectPrefix string
 	PastePrefix    string
-	LinkStart      string // the start of every short link as people read it, such as jp.example/
+	Host           string // the base URL without its scheme, as people read it, such as jp.example
 	TokenRequired  bool
 	AdminEnabled   bool
 	Highlight      bool // loads highlight.js, on the read page only
@@ -125,7 +125,7 @@ func (s *Server) formRoutes() []api.Route {
 // newRedirectPage serves the link form. A created parameter that names a
 // real link shows that link above the form.
 func (s *Server) newRedirectPage(w http.ResponseWriter, r *http.Request) {
-	page := s.formPage("New link", nil, nil)
+	page := s.formPage("Short link", nil, nil)
 	if created := r.URL.Query().Get("created"); created != "" {
 		if one, err := redirect.Get(s.db, created); err == nil {
 			page.Created = one.Slug
@@ -147,12 +147,12 @@ func (s *Server) createRedirectPage(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	s.render(w, api.StatusFor(err), "new-redirect", s.formPage("New link", r.PostForm, err))
+	s.render(w, api.StatusFor(err), "new-redirect", s.formPage("Short link", r.PostForm, err))
 }
 
 // newPastePage serves the paste form.
 func (s *Server) newPastePage(w http.ResponseWriter, r *http.Request) {
-	s.render(w, http.StatusOK, "new-paste", s.formPage("New paste", nil, nil))
+	s.render(w, http.StatusOK, "new-paste", s.formPage("Share text", nil, nil))
 }
 
 // createPastePage stores a paste from the form and sends the visitor to
@@ -168,7 +168,7 @@ func (s *Server) createPastePage(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	s.render(w, api.StatusFor(err), "new-paste", s.formPage("New paste", r.PostForm, err))
+	s.render(w, api.StatusFor(err), "new-paste", s.formPage("Share text", r.PostForm, err))
 }
 
 // viewPastePage serves the read page of a paste. An expired paste answers
@@ -176,7 +176,7 @@ func (s *Server) createPastePage(w http.ResponseWriter, r *http.Request) {
 func (s *Server) viewPastePage(w http.ResponseWriter, r *http.Request) {
 	one, err := paste.Lookup(s.db, r.PathValue("id"), time.Now(), r.Method != http.MethodHead)
 	page := viewPage{
-		pageData: s.pageData("Paste "+r.PathValue("id")+", jump-pad", "A paste on jump-pad, also readable as raw text with curl."),
+		pageData: s.pageData(r.PathValue("id")+", jump-pad", "Text shared on jump-pad, also readable as plain text."),
 		Paste:    one,
 		ID:       r.PathValue("id"),
 		RawURL:   s.base + s.pastePrefix + url.PathEscape(r.PathValue("id")),
@@ -275,7 +275,7 @@ func (s *Server) pageData(title, description string) pageData {
 		BaseURL:        s.base,
 		RedirectPrefix: s.redirectPrefix,
 		PastePrefix:    s.pastePrefix,
-		LinkStart:      host + s.redirectPrefix,
+		Host:           host,
 		TokenRequired:  s.cfg.AuthToken != "",
 		AdminEnabled:   s.cfg.AdminToken != "",
 	}

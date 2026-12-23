@@ -13,7 +13,7 @@
     <p>
       <label for="slug">Short name</label>
       <span id="address">
-        <span id="link-start">{{ .LinkStart }}</span>
+        <span id="link-start">{{ .Host }}{{ .RedirectPrefix }}</span>
         <input
           id="slug"
           name="slug"
@@ -41,7 +41,7 @@
         value="{{ .Values.Get `target_url` }}"
       />
     </p>
-    <details>
+    <details {{ if .Error }}open{{ end }}>
       <summary>More options</summary>
       {{ template "expiry" . }}
     </details>
