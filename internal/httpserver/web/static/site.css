@@ -240,7 +240,8 @@ main > nav ul {
   padding: 0;
   list-style: none;
 }
-main > nav a {
+main > nav a,
+button[type="submit"] {
   display: inline-flex;
   white-space: nowrap;
   align-items: center;
@@ -253,7 +254,8 @@ main > nav a {
     background-color 120ms ease-out,
     color 120ms ease-out;
 }
-main > nav li:first-child a {
+main > nav li:first-child a,
+button[type="submit"] {
   background: var(--base09);
   color: var(--base00);
 }
@@ -261,13 +263,61 @@ main > nav a:hover {
   background: var(--base01);
   color: var(--base05);
 }
-main > nav li:first-child a:hover {
+main > nav li:first-child a:hover,
+button[type="submit"]:hover {
   background: var(--base05);
   border-color: var(--base05);
   color: var(--base00);
 }
-main > nav a:active {
+main > nav a:active,
+button:active {
   transform: translateY(1px);
+}
+
+/* A form is the request. */
+form {
+  display: grid;
+  gap: 1rem;
+  max-width: 40rem;
+}
+form p {
+  display: grid;
+  gap: 0.25rem;
+}
+form label {
+  font-size: 0.875rem;
+  color: var(--base04);
+}
+input,
+select,
+textarea {
+  border-color: var(--base03);
+}
+textarea {
+  min-height: 16rem;
+  font-family: var(--font-mono);
+  font-size: 0.9375rem;
+  resize: vertical;
+}
+button[type="submit"] {
+  justify-self: start;
+  cursor: pointer;
+}
+p[role="alert"] {
+  padding: 0.75rem 1rem;
+  border-left: 2px solid var(--base08);
+  background: var(--base01);
+}
+figcaption button {
+  min-height: 2rem;
+  padding-inline: 0.75rem;
+  border: 1px solid var(--base02);
+  background: none;
+  color: var(--base05);
+  cursor: pointer;
+}
+figcaption button:hover {
+  border-color: var(--base09);
 }
 
 body > footer {

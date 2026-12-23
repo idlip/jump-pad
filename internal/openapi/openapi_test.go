@@ -67,3 +67,18 @@ func TestDocument(t *testing.T) {
 		t.Errorf("GET path description = %v", description)
 	}
 }
+
+func TestDocumentDescribesAFormAsAForm(t *testing.T) {
+	routes := []api.Route{{Method: "POST", Pattern: "/new-paste", Access: api.CreateToken, Page: true, Params: []api.Param{{Name: "token"}}}}
+	raw, _ := json.Marshal(Document(routes, "https://jp.example", true))
+	var document any
+	json.Unmarshal(raw, &document)
+
+	post := dig(t, document, "paths", "/new-paste", "post").(map[string]any)
+	if post["security"] != nil {
+		t.Errorf("form security = %v, want none, because the token is a body field", post["security"])
+	}
+	if content := dig(t, post, "requestBody", "content").(map[string]any); content["application/json"] != nil {
+		t.Error("a form route claims to read JSON")
+	}
+}

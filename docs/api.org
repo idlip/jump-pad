@@ -12,14 +12,6 @@ No token. A visitor reaches these routes.
 
 Serve the landing page. A path that no other route claims gets 404 here.
 
-** ~GET /new-redirect~
-
-Serve the redirect creation form.
-
-** ~GET /new-paste~
-
-Serve the paste creation form.
-
 ** ~GET /view/{id}~
 
 Serve the highlighted read page for a paste.
@@ -41,6 +33,14 @@ Answer with the resolved prefixes and the auth state as JavaScript, for the fron
 ** ~GET /static/~
 
 Serve the stylesheet, the scripts, and the vendored files.
+
+** ~GET /new-redirect~
+
+Serve the link form, and the link just made when the created parameter names it.
+
+** ~GET /new-paste~
+
+Serve the paste form.
 
 ** ~GET /{slug}~
 
@@ -81,6 +81,37 @@ Answers JSON. An error is ~{"error": "..."}~. A token arrives in the ~X-Auth-Tok
 * Create token
 
 These routes need the create token when ~auth_token~ is set. The token arrives in the ~X-Auth-Token~ header. A plain text route also takes a ~token~ query parameter, for curl. A JSON route does not, because a token in a URL reaches logs.
+
+** ~POST /new-redirect~
+
+Create a link from the form, then answer 303 to the form with the link.
+
+Counts toward the create limit: ~create_limit~ requests a minute for one client. Over it, the answer is 429 with a ~Retry-After~ header.
+
+| Field | Required | Meaning |
+|-------+----------+---------|
+| ~slug~ | yes | Wanted short name. |
+| ~target_url~ | yes | Full http or https URL. |
+| ~expiry~ | no | A choice from the expiry select. |
+| ~expiry_date~ | no | A date that takes the place of the expiry choice. |
+| ~timezone~ | no | The zone of the browser, filled by a script. |
+| ~token~ | no | The create token, when auth_token is set. |
+
+** ~POST /new-paste~
+
+Store a paste from the form, then answer 303 to its read page.
+
+Counts toward the create limit: ~create_limit~ requests a minute for one client. Over it, the answer is 429 with a ~Retry-After~ header.
+
+| Field | Required | Meaning |
+|-------+----------+---------|
+| ~content~ | yes | The text to store. |
+| ~slug~ | no | Wanted id. |
+| ~language~ | no | Language hint for highlighting. |
+| ~expiry~ | no | A choice from the expiry select. |
+| ~expiry_date~ | no | A date that takes the place of the expiry choice. |
+| ~timezone~ | no | The zone of the browser, filled by a script. |
+| ~token~ | no | The create token, when auth_token is set. |
 
 ** ~POST /redirects~
 

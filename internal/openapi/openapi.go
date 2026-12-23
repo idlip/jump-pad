@@ -103,13 +103,11 @@ func requestBody(route api.Route) map[string]any {
 	if len(required) > 0 {
 		schema["required"] = required
 	}
-	return map[string]any{
-		"required": true,
-		"content": map[string]any{
-			"application/json":                  map[string]any{"schema": schema},
-			"application/x-www-form-urlencoded": map[string]any{"schema": schema},
-		},
+	content := map[string]any{"application/x-www-form-urlencoded": map[string]any{"schema": schema}}
+	if !route.Page {
+		content["application/json"] = map[string]any{"schema": schema}
 	}
+	return map[string]any{"required": true, "content": content}
 }
 
 // responses describes the success answer, the errors, and the 429 of a
@@ -154,6 +152,8 @@ func successStatus(route api.Route) int {
 // no create token is set, and a JSON route takes no query parameter.
 func security(route api.Route, createTokenSet bool) []any {
 	switch {
+	case route.Page:
+		return nil // a form sends its token as a body field, listed in the request body
 	case route.Access == api.AdminToken:
 		return []any{map[string]any{"adminToken": []string{}}}
 	case route.Access == api.CreateToken && createTokenSet && route.JSON:

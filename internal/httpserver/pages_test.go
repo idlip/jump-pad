@@ -2,6 +2,8 @@ package httpserver
 
 import (
 	"net/http"
+	"net/http/httptest"
+	"net/url"
 	"strings"
 	"testing"
 )
@@ -25,5 +27,56 @@ func TestLandingShowsTheExchangeOfThisServer(t *testing.T) {
 	}
 	if !strings.Contains(send(t, newAdminServer(t), "GET", "/", "", "").Body.String(), `href="/admin"`) {
 		t.Fatal("the admin link is missing with an admin token")
+	}
+}
+
+func TestLinkFormCreatesThenShowsTheLink(t *testing.T) {
+	h := newPublicServer(t, "")
+	posted := postForm(t, h, "/new-redirect", url.Values{"slug": {"docs"}, "target_url": {"https://example.com"}, "expiry": {"1w"}})
+	if posted.Code != http.StatusSeeOther || posted.Header().Get("Location") != "/new-redirect?created=docs" {
+		t.Fatalf("post = %d, Location %q", posted.Code, posted.Header().Get("Location"))
+	}
+	shown := send(t, h, "GET", "/new-redirect?created=docs", "", "").Body.String()
+	if !strings.Contains(shown, testBase+"/docs") || !strings.Contains(shown, `<data value="201">`) {
+		t.Fatalf("the form does not show the new link:\n%s", shown)
+	}
+}
+
+func TestFormKeepsTheValuesOnAnError(t *testing.T) {
+	h := newPublicServer(t, "")
+	posted := postForm(t, h, "/new-redirect", url.Values{"slug": {"docs"}, "target_url": {"javascript:alert(1)"}})
+	body := posted.Body.String()
+	if posted.Code != http.StatusBadRequest || !strings.Contains(body, `role="alert"`) || !strings.Contains(body, `value="docs"`) {
+		t.Fatalf("bad post = %d, want 400 with the reason and the slug kept:\n%s", posted.Code, body)
+	}
+}
+
+func TestPasteFormGoesToTheReadPage(t *testing.T) {
+	posted := postForm(t, newPublicServer(t, ""), "/new-paste", url.Values{"content": {"hello"}, "slug": {"notes"}})
+	if posted.Code != http.StatusSeeOther || posted.Header().Get("Location") != "/view/notes?created=1" {
+		t.Fatalf("post = %d, Location %q", posted.Code, posted.Header().Get("Location"))
+	}
+}
+
+func TestFormNeedsTheCreateToken(t *testing.T) {
+	h := newPublicServer(t, "secret")
+	form := url.Values{"content": {"hello"}}
+	if code := postForm(t, h, "/new-paste", form).Code; code != http.StatusUnauthorized {
+		t.Fatalf("post with no token = %d, want 401", code)
+	}
+	form.Set("token", "secret")
+	if code := postForm(t, h, "/new-paste", form).Code; code != http.StatusSeeOther {
+		t.Fatalf("post with the token = %d, want 303", code)
+	}
+}
+
+func TestFormRefusesAPostFromAnotherSite(t *testing.T) {
+	request := httptest.NewRequest("POST", "/new-paste", strings.NewReader("content=hello"))
+	request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	request.Header.Set("Sec-Fetch-Site", "cross-site")
+	recorder := httptest.NewRecorder()
+	newPublicServer(t, "").ServeHTTP(recorder, request)
+	if recorder.Code != http.StatusForbidden || !strings.HasPrefix(recorder.Header().Get("Content-Type"), "text/html") {
+		t.Fatalf("cross-site post = %d %q, want 403 as a page", recorder.Code, recorder.Header().Get("Content-Type"))
 	}
 }

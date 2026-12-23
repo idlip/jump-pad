@@ -50,6 +50,7 @@ type Route struct {
 	Access  Access
 	Limited bool // counts toward the create limit of one client
 	JSON    bool // answers JSON, errors included, and reads a token from the header only
+	Page    bool // answers an HTML page, errors included; its handler checks a create token itself
 	Status  int  // success status when it is not the usual one: 201 for POST, 204 for PUT and DELETE, 200 for GET
 	Answer  any  // a value of the JSON answer type; the OpenAPI document reads its json tags
 	Summary string
@@ -60,12 +61,14 @@ type Route struct {
 // The shared error sentinels. Every package returns these, and StatusFor
 // maps them to a status code in one place.
 var (
-	ErrNotFound  = errors.New("not found")
-	ErrExpired   = errors.New("expired")
-	ErrSlugTaken = errors.New("slug is already taken")
-	ErrInvalid   = errors.New("invalid input")
-	ErrTooLarge  = errors.New("body is too large")
-	ErrTooMany   = errors.New("too many requests")
+	ErrNotFound     = errors.New("not found")
+	ErrExpired      = errors.New("expired")
+	ErrSlugTaken    = errors.New("slug is already taken")
+	ErrInvalid      = errors.New("invalid input")
+	ErrTooLarge     = errors.New("body is too large")
+	ErrTooMany      = errors.New("too many requests")
+	ErrUnauthorized = errors.New("the create token is missing or wrong")
+	ErrCrossOrigin  = errors.New("a form from another site cannot post here")
 )
 
 // Invalid returns an error that wraps ErrInvalid, so it maps to 400.
@@ -91,6 +94,10 @@ func StatusFor(err error) int {
 		return http.StatusRequestEntityTooLarge
 	case errors.Is(err, ErrTooMany):
 		return http.StatusTooManyRequests
+	case errors.Is(err, ErrUnauthorized):
+		return http.StatusUnauthorized
+	case errors.Is(err, ErrCrossOrigin):
+		return http.StatusForbidden
 	}
 	return http.StatusInternalServerError
 }

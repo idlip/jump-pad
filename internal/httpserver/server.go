@@ -73,8 +73,6 @@ func (s *Server) RouteTable() []api.Route {
 			Summary: "Serve the landing page. A path that no other route claims gets 404 here.",
 			Handler: s.rootPage,
 		},
-		s.pageRoute("/new-redirect", "Serve the redirect creation form."),
-		s.pageRoute("/new-paste", "Serve the paste creation form."),
 		s.pageRoute(paste.ViewPrefix+"{id}", "Serve the highlighted read page for a paste."),
 		s.pageRoute("/admin", "Serve the admin page. The page itself is public, and its API needs the admin token."),
 		{
@@ -101,6 +99,7 @@ func (s *Server) RouteTable() []api.Route {
 		},
 	}
 
+	routes = append(routes, s.formRoutes()...)
 	routes = append(routes, redirect.Routes(s.db, s.redirectPrefix, s.base)...)
 	routes = append(routes, paste.Routes(s.db, s.pastePrefix, s.base)...)
 	if s.cfg.AdminToken != "" {
@@ -124,7 +123,7 @@ func (s *Server) Routes() http.Handler {
 func (s *Server) guard(route api.Route) http.HandlerFunc {
 	handler := s.checkAccess(route)
 	if route.Limited && s.limiter != nil {
-		return s.limiter.Wrap(handler, errorWriter(route))
+		return s.limiter.Wrap(handler, s.errorWriter(route))
 	}
 	return handler
 }
@@ -132,6 +131,9 @@ func (s *Server) guard(route api.Route) http.HandlerFunc {
 // checkAccess wraps one handler with the check that its access level asks
 // for.
 func (s *Server) checkAccess(route api.Route) http.HandlerFunc {
+	if route.Page {
+		return s.pageGuard(route.Handler)
+	}
 	switch route.Access {
 	case api.CreateToken:
 		if route.JSON {
@@ -144,9 +146,12 @@ func (s *Server) checkAccess(route api.Route) http.HandlerFunc {
 	return route.Handler
 }
 
-// errorWriter picks the error shape of a route: JSON for a JSON route, and
-// plain text for a route that a person with curl reads.
-func errorWriter(route api.Route) func(http.ResponseWriter, error) {
+// errorWriter picks the error shape of a route: JSON for a JSON route, an
+// HTML page for a page, and plain text for a route that curl reads.
+func (s *Server) errorWriter(route api.Route) func(http.ResponseWriter, error) {
+	if route.Page {
+		return s.pageError
+	}
 	if route.JSON {
 		return api.WriteError
 	}

@@ -8,4 +8,4 @@ excludes = ["vendor/**"]
 command = "prettier"
 options = ["--write"]
 includes = ["*.html", "*.css", "*.js"]
-excludes = ["**/static/vendor/**"]
+excludes = ["**/static/vendor/**", "**/templates/**"] # Go templates are not HTML, and prettier breaks {{if}} inside a tag
