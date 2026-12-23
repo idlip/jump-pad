@@ -48,7 +48,7 @@ func render(routes []api.Route) string {
 		lead   string
 	}{
 		{api.Public, "Open to everyone", "No token. A visitor reaches these routes."},
-		{api.CreateToken, "Create token", "These routes need the create token when ~auth_token~ is set. The token arrives in the ~X-Auth-Token~ header, or in a ~token~ query parameter."},
+		{api.CreateToken, "Create token", "These routes need the create token when ~auth_token~ is set. The token arrives in the ~X-Auth-Token~ header. A plain text route also takes a ~token~ query parameter, for curl. A JSON route does not, because a token in a URL reaches logs."},
 		{api.AdminToken, "Admin token", "These routes exist only when ~admin_token~ is set, and they need that token in the ~X-Auth-Token~ header. A query parameter is not accepted, because a token in a URL reaches logs and history."},
 	} {
 		page.WriteString(fmt.Sprintf("\n* %s\n\n%s\n", group.title, group.lead))
@@ -68,6 +68,9 @@ func renderRoute(route api.Route) string {
 	block.WriteString(fmt.Sprintf("\n** ~%s %s~\n\n%s\n", route.Method, route.Pattern, route.Summary))
 	if route.Limited {
 		block.WriteString("\nCounts toward the create limit: ~create_limit~ requests a minute for one client. Over it, the answer is 429 with a ~Retry-After~ header.\n")
+	}
+	if route.JSON {
+		block.WriteString("\nAnswers JSON. An error is ~{\"error\": \"...\"}~. A token arrives in the ~X-Auth-Token~ header only.\n")
 	}
 	if len(route.Params) == 0 {
 		return block.String()

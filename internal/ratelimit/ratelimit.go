@@ -14,6 +14,8 @@ import (
 	"time"
 
 	"golang.org/x/time/rate"
+
+	"jump-pad/internal/api"
 )
 
 // idleAfter is how long a client stays remembered after its last request.
@@ -47,13 +49,14 @@ func New(perMinute int, trusted []netip.Prefix) *Limiter {
 }
 
 // Wrap answers 429 with a Retry-After header when the client is over its
-// limit, and calls h otherwise.
-func (l *Limiter) Wrap(h http.HandlerFunc) http.HandlerFunc {
+// limit, and calls h otherwise. refuse writes the 429 in the error shape of
+// the route.
+func (l *Limiter) Wrap(h http.HandlerFunc, refuse func(http.ResponseWriter, error)) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		wait := l.reserve(l.clientKey(r), time.Now())
 		if wait > 0 {
 			w.Header().Set("Retry-After", strconv.Itoa(int(math.Ceil(wait.Seconds()))))
-			http.Error(w, "too many requests", http.StatusTooManyRequests)
+			refuse(w, api.ErrTooMany)
 			return
 		}
 		h(w, r)

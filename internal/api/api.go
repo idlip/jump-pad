@@ -49,6 +49,7 @@ type Route struct {
 	Pattern string
 	Access  Access
 	Limited bool // counts toward the create limit of one client
+	JSON    bool // answers JSON, errors included, and reads a token from the header only
 	Summary string
 	Params  []Param
 	Handler http.HandlerFunc
@@ -62,6 +63,7 @@ var (
 	ErrSlugTaken = errors.New("slug is already taken")
 	ErrInvalid   = errors.New("invalid input")
 	ErrTooLarge  = errors.New("body is too large")
+	ErrTooMany   = errors.New("too many requests")
 )
 
 // Invalid returns an error that wraps ErrInvalid, so it maps to 400.
@@ -85,6 +87,8 @@ func StatusFor(err error) int {
 		return http.StatusBadRequest
 	case errors.Is(err, ErrTooLarge):
 		return http.StatusRequestEntityTooLarge
+	case errors.Is(err, ErrTooMany):
+		return http.StatusTooManyRequests
 	}
 	return http.StatusInternalServerError
 }
@@ -104,6 +108,19 @@ func WriteJSON(w http.ResponseWriter, status int, v any) {
 // WriteError sends {"error": "..."} with the status that fits err.
 func WriteError(w http.ResponseWriter, err error) {
 	WriteJSON(w, StatusFor(err), map[string]string{"error": err.Error()})
+}
+
+// WritePlainError sends err as plain text with the status that fits it, for
+// a route that a person with curl reads.
+func WritePlainError(w http.ResponseWriter, err error) {
+	http.Error(w, err.Error(), StatusFor(err))
+}
+
+// WriteCreated answers 201 with body as JSON, and link in the Location
+// header.
+func WriteCreated(w http.ResponseWriter, link string, body any) {
+	w.Header().Set("Location", link)
+	WriteJSON(w, http.StatusCreated, body)
 }
 
 // Decode fills v from a JSON body when the request says JSON, and from

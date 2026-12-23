@@ -24,6 +24,7 @@ var (
 	reservedLock sync.RWMutex
 	reserved     = map[string]bool{
 		"admin":        true,
+		"api":          true,
 		"new-paste":    true,
 		"new-redirect": true,
 		"pastes":       true,

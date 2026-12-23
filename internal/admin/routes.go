@@ -47,6 +47,7 @@ func Routes(db *sql.DB) []api.Route {
 		Method:  "GET",
 		Pattern: "/admin/api/items",
 		Access:  api.AdminToken,
+		JSON:    true,
 		Summary: "List every redirect and every paste, expired rows included. Pastes carry no content.",
 		Handler: api.Handle(func(r *http.Request) (any, int, error) {
 			redirects, err := redirect.List(db)
@@ -63,6 +64,7 @@ func Routes(db *sql.DB) []api.Route {
 		Method:  "GET",
 		Pattern: "/admin/api/pastes/{id}",
 		Access:  api.AdminToken,
+		JSON:    true,
 		Summary: "Read one paste with its content, whether it is expired or not.",
 		Params:  []api.Param{{Name: "id", Required: true, Description: "The paste id in the path."}},
 		Handler: api.Handle(func(r *http.Request) (any, int, error) {
@@ -76,6 +78,7 @@ func Routes(db *sql.DB) []api.Route {
 		Method:  "POST",
 		Pattern: "/admin/api/redirects",
 		Access:  api.AdminToken,
+		JSON:    true,
 		Summary: "Add a redirect. A taken slug gets a numeric suffix, and the answer names the final slug.",
 		Params:  redirectParams,
 		Handler: api.Handler(func(r *http.Request, in redirect.Input) (any, int, error) {
@@ -89,6 +92,7 @@ func Routes(db *sql.DB) []api.Route {
 		Method:  "PUT",
 		Pattern: "/admin/api/redirects/{slug}",
 		Access:  api.AdminToken,
+		JSON:    true,
 		Summary: "Replace a redirect. A new slug renames the row, and every link to the old slug stops working.",
 		Params:  redirectParams,
 		Handler: api.Handler(func(r *http.Request, in redirect.Input) (any, int, error) {
@@ -101,6 +105,7 @@ func Routes(db *sql.DB) []api.Route {
 		Method:  "DELETE",
 		Pattern: "/admin/api/redirects/{slug}",
 		Access:  api.AdminToken,
+		JSON:    true,
 		Summary: "Remove a redirect.",
 		Params:  []api.Param{{Name: "slug", Required: true, Description: "The slug in the path."}},
 		Handler: api.Handle(func(r *http.Request) (any, int, error) {
@@ -113,6 +118,7 @@ func Routes(db *sql.DB) []api.Route {
 		Method:  "POST",
 		Pattern: "/admin/api/pastes",
 		Access:  api.AdminToken,
+		JSON:    true,
 		Summary: "Add a paste. An empty slug gets a random id, and the answer names the final id.",
 		Params:  pasteParams,
 		Handler: api.LimitBody(paste.MaxBytes, api.Handler(func(r *http.Request, in paste.Input) (any, int, error) {
@@ -126,6 +132,7 @@ func Routes(db *sql.DB) []api.Route {
 		Method:  "PUT",
 		Pattern: "/admin/api/pastes/{id}",
 		Access:  api.AdminToken,
+		JSON:    true,
 		Summary: "Replace a paste. A new id renames the row, and every link to the old id stops working.",
 		Params:  pasteParams,
 		Handler: api.LimitBody(paste.MaxBytes, api.Handler(func(r *http.Request, in paste.Input) (any, int, error) {
@@ -138,6 +145,7 @@ func Routes(db *sql.DB) []api.Route {
 		Method:  "DELETE",
 		Pattern: "/admin/api/pastes/{id}",
 		Access:  api.AdminToken,
+		JSON:    true,
 		Summary: "Remove a paste.",
 		Params:  []api.Param{{Name: "id", Required: true, Description: "The paste id in the path."}},
 		Handler: api.Handle(func(r *http.Request) (any, int, error) {

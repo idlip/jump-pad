@@ -5,6 +5,8 @@ import (
 	"net/http/httptest"
 	"net/netip"
 	"testing"
+
+	"jump-pad/internal/api"
 )
 
 // call sends one request from remote, with an optional X-Forwarded-For
@@ -24,7 +26,7 @@ func call(h http.HandlerFunc, remote, forwardedFor string) *httptest.ResponseRec
 func ok(w http.ResponseWriter, r *http.Request) {}
 
 func TestOverTheLimitAnswers429(t *testing.T) {
-	h := New(2, nil).Wrap(ok)
+	h := New(2, nil).Wrap(ok, api.WritePlainError)
 	for range 2 {
 		if code := call(h, "192.0.2.1:1000", "").Code; code != http.StatusOK {
 			t.Fatalf("request within the limit = %d, want 200", code)
@@ -42,7 +44,7 @@ func TestOverTheLimitAnswers429(t *testing.T) {
 
 func TestForwardedForCountsOnlyFromATrustedProxy(t *testing.T) {
 	proxy := netip.MustParsePrefix("10.0.0.1/32")
-	h := New(1, []netip.Prefix{proxy}).Wrap(ok)
+	h := New(1, []netip.Prefix{proxy}).Wrap(ok, api.WritePlainError)
 
 	// Behind the trusted proxy, two visitors get one bucket each.
 	call(h, "10.0.0.1:1000", "198.51.100.1")
@@ -58,7 +60,7 @@ func TestForwardedForCountsOnlyFromATrustedProxy(t *testing.T) {
 }
 
 func TestIPv6BlockSharesOneLimit(t *testing.T) {
-	h := New(1, nil).Wrap(ok)
+	h := New(1, nil).Wrap(ok, api.WritePlainError)
 	call(h, "[2001:db8:1:2::1]:1000", "")
 	if code := call(h, "[2001:db8:1:2::ffff]:1000", "").Code; code != http.StatusTooManyRequests {
 		t.Fatalf("second address in the same /64 = %d, want 429", code)

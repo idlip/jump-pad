@@ -64,6 +64,26 @@ The intention is to make it work forever, thus wholly stays vanilla in implement
 =expiry= accepts days or weeks (=3d=, =2w=), any =time.ParseDuration= string (e.g. =72h=, where =1m= is one minute), a future date (=2027-01-31= lasts to the end of that day), a date and time (=2027-01-31T18:00=), an RFC 3339 time with its offset, or empty for forever. A date with no offset is read in the =timezone= field (an IANA name such as =Asia/Kolkata=); the web page sends the zone of the browser, and an empty field means the zone of the server.=language= is
 a free-form hint (e.g. =python=) used for syntax highlighting on =/view/{id}=; omit for plaintext.
 
+** JSON API
+:PROPERTIES:
+:CUSTOM_ID: json-api
+:END:
+
+For programs: a browser extension, an editor package, a script. The plain routes above stay for curl.
+
+| Method | Path                       | Auth  | Answer                                                                    |
+|--------+----------------------------+-------+---------------------------------------------------------------------------|
+| POST   | =/api/v1/redirects=        | yes   | 201: =slug=, =url=, =target_url=, =created_at=, =expires_at=; =Location= header |
+| GET    | =/api/v1/redirects/{slug}= | no    | 200 with the same object, 404, or 410                                      |
+| POST   | =/api/v1/pastes=           | yes   | 201: =id=, =url=, =view_url=, =language=, =created_at=, =expires_at=; no content |
+| GET    | =/api/v1/pastes/{id}=      | no    | 200 with the same object plus =content=, 404, or 410                      |
+
+- A request body is JSON or form data, with the same fields as the plain routes.
+- Every answer is JSON. An error is ={"error": "..."}=, the 429 of the create limit included.
+- The create token arrives in the =X-Auth-Token= header only. A =?token== query parameter is refused, because a token in a URL reaches logs.
+- Times are Unix seconds. =expires_at= is =null= for forever.
+- The promise of v1: a field can be added, and no field is renamed or removed. A change that breaks a client gets =/api/v2/=.
+
 ** Config
 :PROPERTIES:
 :CUSTOM_ID: config

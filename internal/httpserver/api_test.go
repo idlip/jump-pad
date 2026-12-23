@@ -1,0 +1,87 @@
+package httpserver
+
+import (
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+
+	"jump-pad/internal/config"
+)
+
+// decodeJSON reads a JSON answer into a map, and fails when the answer is
+// not JSON.
+func decodeJSON(t *testing.T, recorder *httptest.ResponseRecorder) map[string]any {
+	t.Helper()
+	if !strings.HasPrefix(recorder.Header().Get("Content-Type"), "application/json") {
+		t.Fatalf("Content-Type = %q, want JSON, body %q", recorder.Header().Get("Content-Type"), recorder.Body.String())
+	}
+	var body map[string]any
+	if err := json.Unmarshal(recorder.Body.Bytes(), &body); err != nil {
+		t.Fatalf("answer %q is not a JSON object: %v", recorder.Body.String(), err)
+	}
+	return body
+}
+
+func TestAPIRoundTrip(t *testing.T) {
+	h := newPublicServer(t, "")
+
+	created := send(t, h, "POST", "/api/v1/redirects", `{"slug":"docs","target_url":"https://example.com"}`, "")
+	link := testBase + "/docs"
+	body := decodeJSON(t, created)
+	if created.Code != http.StatusCreated || created.Header().Get("Location") != link || body["url"] != link || body["target_url"] != "https://example.com" {
+		t.Fatalf("create redirect = %d, Location %q, %v", created.Code, created.Header().Get("Location"), body)
+	}
+	if read := decodeJSON(t, send(t, h, "GET", "/api/v1/redirects/docs", "", "")); read["slug"] != "docs" || read["url"] != link {
+		t.Fatalf("read redirect = %v", read)
+	}
+
+	created = send(t, h, "POST", "/api/v1/pastes", `{"slug":"notes","content":"hello","language":"go"}`, "")
+	body = decodeJSON(t, created)
+	if created.Code != http.StatusCreated || body["url"] != testBase+"/pastes/notes" || body["view_url"] != testBase+"/view/notes" || body["content"] != nil {
+		t.Fatalf("create paste = %d, %v, want links and no content", created.Code, body)
+	}
+	if read := decodeJSON(t, send(t, h, "GET", "/api/v1/pastes/notes", "", "")); read["content"] != "hello" || read["language"] != "go" {
+		t.Fatalf("read paste = %v", read)
+	}
+}
+
+func TestAPITakesTheTokenFromTheHeaderOnly(t *testing.T) {
+	h := newPublicServer(t, "secret")
+	inQuery := send(t, h, "POST", "/api/v1/pastes?token=secret", `{"content":"hello"}`, "")
+	if inQuery.Code != http.StatusUnauthorized || decodeJSON(t, inQuery)["error"] == nil {
+		t.Fatalf("token in the query = %d %q, want 401 as JSON", inQuery.Code, inQuery.Body.String())
+	}
+	if code := send(t, h, "POST", "/api/v1/pastes", `{"content":"hello"}`, "secret").Code; code != http.StatusCreated {
+		t.Fatalf("token in the header = %d, want 201", code)
+	}
+}
+
+func TestAPIErrorsAreJSON(t *testing.T) {
+	cfg := config.Defaults()
+	cfg.BaseURL = testBase
+	cfg.CreateLimit = 1
+	server := newServer(t, cfg)
+	h := server.Routes()
+
+	send(t, h, "POST", "/api/v1/pastes", `{"slug":"stale","content":"old"}`, "")
+	expire(t, server, "pastes", "id", "stale")
+	limited := send(t, h, "POST", "/api/v1/pastes", `{"content":"one too many"}`, "")
+
+	for name, one := range map[string]struct {
+		recorder *httptest.ResponseRecorder
+		status   int
+	}{
+		"missing":  {send(t, h, "GET", "/api/v1/redirects/missing", "", ""), http.StatusNotFound},
+		"expired":  {send(t, h, "GET", "/api/v1/pastes/stale", "", ""), http.StatusGone},
+		"too many": {limited, http.StatusTooManyRequests},
+	} {
+		if one.recorder.Code != one.status || decodeJSON(t, one.recorder)["error"] == nil {
+			t.Errorf("%s = %d %q, want %d with a JSON error", name, one.recorder.Code, one.recorder.Body.String(), one.status)
+		}
+	}
+	if limited.Header().Get("Retry-After") == "" {
+		t.Error("429 has no Retry-After header")
+	}
+}

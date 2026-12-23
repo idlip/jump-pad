@@ -74,7 +74,7 @@ func (s *Server) RouteTable() []api.Route {
 		},
 		s.pageRoute("/new-redirect", "Serve the redirect creation form."),
 		s.pageRoute("/new-paste", "Serve the paste creation form."),
-		s.pageRoute("/view/{id}", "Serve the highlighted read page for a paste."),
+		s.pageRoute(paste.ViewPrefix+"{id}", "Serve the highlighted read page for a paste."),
 		s.pageRoute("/admin", "Serve the admin page. The page itself is public, and its API needs the admin token."),
 		{
 			Method:  "GET",
@@ -115,7 +115,7 @@ func (s *Server) Routes() http.Handler {
 func (s *Server) guard(route api.Route) http.HandlerFunc {
 	handler := s.checkAccess(route)
 	if route.Limited && s.limiter != nil {
-		return s.limiter.Wrap(handler)
+		return s.limiter.Wrap(handler, errorWriter(route))
 	}
 	return handler
 }
@@ -125,11 +125,23 @@ func (s *Server) guard(route api.Route) http.HandlerFunc {
 func (s *Server) checkAccess(route api.Route) http.HandlerFunc {
 	switch route.Access {
 	case api.CreateToken:
+		if route.JSON {
+			return auth.RequireTokenHeader(s.cfg.AuthToken, route.Handler)
+		}
 		return auth.RequireToken(s.cfg.AuthToken, route.Handler)
 	case api.AdminToken:
 		return auth.RequireAdmin(s.cfg.AdminToken, withNoStore(route.Handler))
 	}
 	return route.Handler
+}
+
+// errorWriter picks the error shape of a route: JSON for a JSON route, and
+// plain text for a route that a person with curl reads.
+func errorWriter(route api.Route) func(http.ResponseWriter, error) {
+	if route.JSON {
+		return api.WriteError
+	}
+	return api.WritePlainError
 }
 
 // withSecurityHeaders sets the headers that every answer carries.

@@ -57,3 +57,17 @@ func RequireAdmin(token string, h http.HandlerFunc) http.HandlerFunc {
 		api.WriteJSON(w, http.StatusUnauthorized, map[string]string{"error": "unauthorized"})
 	}
 }
+
+// RequireTokenHeader guards a create route of the JSON API. The token
+// arrives in the header only, because a program has no need for a query
+// parameter that leaks into logs, and a refusal answers JSON. An empty
+// token means that no token is configured, so every request passes.
+func RequireTokenHeader(token string, h http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if token == "" || Equal(r.Header.Get("X-Auth-Token"), token) {
+			h(w, r)
+			return
+		}
+		api.WriteJSON(w, http.StatusUnauthorized, map[string]string{"error": "unauthorized"})
+	}
+}

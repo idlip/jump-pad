@@ -10,9 +10,32 @@ import (
 	"jump-pad/internal/valid"
 )
 
+// ViewPrefix is the path before a paste id on the highlighted read page.
+const ViewPrefix = "/view/"
+
+// Answer is one paste as the JSON API shows it, with the link to its raw
+// text and the link to its read page.
+type Answer struct {
+	Paste
+	URL     string `json:"url"`
+	ViewURL string `json:"view_url"`
+}
+
+// createParams are the fields of a create, the same for plain text and JSON.
+var createParams = []api.Param{
+	{Name: "content", Required: true, Description: "The text to store. The cap is 500 KB."},
+	{Name: "slug", Description: "Wanted id. A random 12 character id takes its place when this is empty."},
+	{Name: "language", Description: "Language hint for syntax highlighting, such as python."},
+	{Name: "expiry", Description: valid.ExpiryHelp},
+	{Name: "timezone", Description: valid.TimezoneHelp},
+}
+
+// idParam is the paste id in the path of a read.
+var idParam = []api.Param{{Name: "id", Required: true, Description: "The paste id in the path."}}
+
 // Routes returns the public routes of this feature. base is the base_url
-// setting. The create route answers with the full URL of the raw text, and
-// the raw route answers with the content, both as plain text for curl.
+// setting. The plain routes answer text for curl, and the /api/v1 routes
+// answer JSON for programs.
 func Routes(db *sql.DB, prefix, base string) []api.Route {
 	return []api.Route{{
 		Method:  "POST",
@@ -20,22 +43,74 @@ func Routes(db *sql.DB, prefix, base string) []api.Route {
 		Access:  api.CreateToken,
 		Limited: true,
 		Summary: "Store a paste. Answer 201 with the full URL of its raw text as plain text and in the Location header.",
-		Params: []api.Param{
-			{Name: "content", Required: true, Description: "The text to store. The cap is 500 KB."},
-			{Name: "slug", Description: "Wanted id. A random 12 character id takes its place when this is empty."},
-			{Name: "language", Description: "Language hint for syntax highlighting, such as python."},
-			{Name: "expiry", Description: valid.ExpiryHelp},
-			{Name: "timezone", Description: valid.TimezoneHelp},
-		},
+		Params:  createParams,
 		Handler: api.LimitBody(MaxBytes, createHandler(db, base+prefix)),
 	}, {
 		Method:  "GET",
 		Pattern: fmt.Sprintf("%s{id}", prefix),
 		Access:  api.Public,
 		Summary: "Answer with the raw content of a paste as plain text.",
-		Params:  []api.Param{{Name: "id", Required: true, Description: "The paste id in the path."}},
+		Params:  idParam,
 		Handler: rawHandler(db),
+	}, {
+		Method:  "POST",
+		Pattern: "/api/v1/pastes",
+		Access:  api.CreateToken,
+		Limited: true,
+		JSON:    true,
+		Summary: "Store a paste. Answer 201 with the paste as JSON, without its content, and its url in the Location header.",
+		Params:  createParams,
+		Handler: api.LimitBody(MaxBytes, createJSONHandler(db, prefix, base)),
+	}, {
+		Method:  "GET",
+		Pattern: "/api/v1/pastes/{id}",
+		Access:  api.Public,
+		JSON:    true,
+		Summary: "Answer with one paste as JSON, its content included. An expired one answers 410.",
+		Params:  idParam,
+		Handler: readJSONHandler(db, prefix, base),
 	}}
+}
+
+// answer adds the links of one paste for the JSON API.
+func answer(one Paste, prefix, base string) Answer {
+	return Answer{Paste: one, URL: base + prefix + one.ID, ViewURL: base + ViewPrefix + one.ID}
+}
+
+// createJSONHandler stores one paste and answers 201 with it as JSON. The
+// answer leaves the content out, because the client just sent it.
+func createJSONHandler(db *sql.DB, prefix, base string) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		var in Input
+		if err := api.Decode(r, &in); err != nil {
+			api.WriteError(w, err)
+			return
+		}
+		id, err := Create(db, in, time.Now())
+		if err != nil {
+			api.WriteError(w, err)
+			return
+		}
+		one, err := Get(db, id)
+		if err != nil {
+			api.WriteError(w, err)
+			return
+		}
+		one.Content = ""
+		created := answer(one, prefix, base)
+		api.WriteCreated(w, created.URL, created)
+	}
+}
+
+// readJSONHandler answers with one live paste as JSON, content included.
+func readJSONHandler(db *sql.DB, prefix, base string) http.HandlerFunc {
+	return api.Handle(func(r *http.Request) (any, int, error) {
+		one, err := Lookup(db, r.PathValue("id"), time.Now())
+		if err != nil {
+			return nil, 0, err
+		}
+		return answer(one, prefix, base), http.StatusOK, nil
+	})
 }
 
 // createHandler stores one paste from a form or JSON body, and answers
