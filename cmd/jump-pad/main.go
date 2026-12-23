@@ -2,11 +2,15 @@
 package main
 
 import (
+	"context"
 	"database/sql"
 	"flag"
 	"log"
 	"net/http"
 	"os"
+	"os/signal"
+	"syscall"
+	"time"
 	_ "time/tzdata" // zone names work on a system with no zone files
 
 	"jump-pad/internal/config"
@@ -51,8 +55,51 @@ func main() {
 	defer db.Close()
 
 	srv := httpserver.New(db, cfg)
+	stopSignal, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
 	log.Printf("jump-pad listening on %s, admin routes enabled: %t", cfg.Addr, cfg.AdminToken != "")
-	log.Fatal(http.ListenAndServe(cfg.Addr, srv.Routes()))
+	if err := serve(stopSignal, newHTTPServer(cfg.Addr, srv.Routes())); err != nil {
+		log.Fatal(err)
+	}
+	log.Print("jump-pad stopped")
+}
+
+// shutdownGrace is how long open requests get to finish after a stop
+// signal. systemd waits 90 s by default before it kills the process.
+const shutdownGrace = 10 * time.Second
+
+// newHTTPServer sets the timeouts that stop a slow client from holding a
+// connection forever. There is no WriteTimeout, because it would cut a long
+// stream. A handler that needs a deadline sets it with
+// http.ResponseController.
+func newHTTPServer(addr string, handler http.Handler) *http.Server {
+	return &http.Server{
+		Addr:              addr,
+		Handler:           handler,
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       30 * time.Second,
+		IdleTimeout:       120 * time.Second,
+	}
+}
+
+// serve runs server until stopSignal is done, then gives open requests
+// shutdownGrace to finish. A clean stop returns nil, so systemd sees exit
+// status 0.
+func serve(stopSignal context.Context, server *http.Server) error {
+	failed := make(chan error, 1)
+	go func() { failed <- server.ListenAndServe() }()
+
+	select {
+	case err := <-failed:
+		return err
+	case <-stopSignal.Done():
+	}
+
+	log.Print("jump-pad stopping")
+	grace, cancel := context.WithTimeout(context.Background(), shutdownGrace)
+	defer cancel()
+	return server.Shutdown(grace)
 }
 
 // loadConfig starts from the defaults, then layers an optional file.
