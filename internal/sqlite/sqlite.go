@@ -24,14 +24,10 @@ const maxCollisionSuffix = 20
 // "database is locked".
 const busyTimeout = 5000
 
-// Open opens the database file in WAL mode, with a busy timeout. The path
-// ":memory:" opens a private database for a test.
+// Open opens the database file in WAL mode, with a busy timeout. A test
+// opens a file too, through package sqlitetest, so it runs the same setup.
 func Open(path string) (*sql.DB, error) {
-	dsn := path
-	if path != ":memory:" {
-		dsn = fmt.Sprintf("%s?_pragma=journal_mode(WAL)&_pragma=busy_timeout(%d)", path, busyTimeout)
-	}
-	return sql.Open("sqlite", dsn)
+	return sql.Open("sqlite", fmt.Sprintf("%s?_pragma=journal_mode(WAL)&_pragma=busy_timeout(%d)", path, busyTimeout))
 }
 
 // Migrate runs each feature migration in order. It is safe on every

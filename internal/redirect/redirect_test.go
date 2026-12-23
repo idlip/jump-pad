@@ -7,17 +7,13 @@ import (
 	"time"
 
 	"jump-pad/internal/api"
-	"jump-pad/internal/sqlite"
+	"jump-pad/internal/sqlite/sqlitetest"
 )
 
 // openTest returns a fresh migrated database for one test.
 func openTest(t *testing.T) *sql.DB {
 	t.Helper()
-	db, err := sqlite.Open(":memory:")
-	if err != nil {
-		t.Fatalf("open: %v", err)
-	}
-	t.Cleanup(func() { db.Close() })
+	db := sqlitetest.Open(t)
 	if err := Migrate(db); err != nil {
 		t.Fatalf("migrate: %v", err)
 	}

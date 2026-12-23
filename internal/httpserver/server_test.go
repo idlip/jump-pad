@@ -17,21 +17,18 @@ import (
 	"jump-pad/internal/paste"
 	"jump-pad/internal/redirect"
 	"jump-pad/internal/sqlite"
+	"jump-pad/internal/sqlite/sqlitetest"
 	"jump-pad/internal/valid"
 )
 
 // adminToken is long enough to pass config.Validate.
 const adminToken = "admin-token-0123456789"
 
-// newServer returns a server over a fresh migrated in-memory database.
+// newServer returns a server over a fresh migrated database.
 func newServer(t *testing.T, cfg config.Config) *Server {
 	t.Helper()
 	auth.FailDelay = 0 // the delay guards a real server, and only slows a test
-	db, err := sqlite.Open(":memory:")
-	if err != nil {
-		t.Fatalf("open db: %v", err)
-	}
-	t.Cleanup(func() { db.Close() })
+	db := sqlitetest.Open(t)
 	if err := sqlite.Migrate(db, redirect.Migrate, paste.Migrate); err != nil {
 		t.Fatalf("migrate: %v", err)
 	}

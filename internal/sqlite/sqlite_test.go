@@ -11,10 +11,11 @@ import (
 	"jump-pad/internal/api"
 )
 
-// openTest returns a fresh private database for one test.
+// openTest returns a fresh database file for one test. Package sqlitetest
+// does the same for other packages, but it imports this one.
 func openTest(t *testing.T) *sql.DB {
 	t.Helper()
-	db, err := Open(":memory:")
+	db, err := Open(filepath.Join(t.TempDir(), "test.db"))
 	if err != nil {
 		t.Fatalf("open: %v", err)
 	}
@@ -84,11 +85,7 @@ func TestQueryRows(t *testing.T) {
 }
 
 func TestWriteWaitsForLock(t *testing.T) {
-	db, err := Open(filepath.Join(t.TempDir(), "test.db"))
-	if err != nil {
-		t.Fatalf("open: %v", err)
-	}
-	t.Cleanup(func() { db.Close() })
+	db := openTest(t)
 	if _, err := db.Exec("CREATE TABLE items (id TEXT PRIMARY KEY)"); err != nil {
 		t.Fatalf("create table: %v", err)
 	}

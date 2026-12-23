@@ -147,8 +147,7 @@ I bet you it compiles within 4-20 seconds. You can compile it yourself
 :CUSTOM_ID: tests
 :END:
 
-=just test= (or =go test ./...=) :: table-driven, one core test per behavior, no mocks (real in-memory
-SQLite via =modernc.org/sqlite=).
+=just test= (or =go test ./...=) :: table-driven, one core test per behavior, no mocks. Each test opens a real SQLite file in a temporary directory, with the same settings as the server.
 
 ** Roadmap
 :PROPERTIES:

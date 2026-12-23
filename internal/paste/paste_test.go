@@ -7,17 +7,13 @@ import (
 	"time"
 
 	"jump-pad/internal/api"
-	"jump-pad/internal/sqlite"
+	"jump-pad/internal/sqlite/sqlitetest"
 )
 
 // openTest returns a fresh migrated database for one test.
 func openTest(t *testing.T) *sql.DB {
 	t.Helper()
-	db, err := sqlite.Open(":memory:")
-	if err != nil {
-		t.Fatalf("open: %v", err)
-	}
-	t.Cleanup(func() { db.Close() })
+	db := sqlitetest.Open(t)
 	if err := Migrate(db); err != nil {
 		t.Fatalf("migrate: %v", err)
 	}
@@ -58,11 +54,7 @@ func TestCreateCustomSlugCollision(t *testing.T) {
 }
 
 func TestMigrateAddsLanguageColumnToOldDatabase(t *testing.T) {
-	db, err := sqlite.Open(":memory:")
-	if err != nil {
-		t.Fatalf("open: %v", err)
-	}
-	t.Cleanup(func() { db.Close() })
+	db := sqlitetest.Open(t)
 	// A database from before the language column existed.
 	if _, err := db.Exec(`CREATE TABLE pastes (id TEXT PRIMARY KEY, content TEXT NOT NULL, created_at INTEGER NOT NULL, expires_at INTEGER)`); err != nil {
 		t.Fatalf("seed the old schema: %v", err)
