@@ -60,6 +60,14 @@ func TestFormKeepsTheValuesOnAnError(t *testing.T) {
 	}
 }
 
+func TestPasteFormKeepsALeadingBlankLine(t *testing.T) {
+	posted := postForm(t, newPublicServer(t, ""), "/new-paste", url.Values{"slug": {"bad slug"}, "content": {"\nfirst line"}})
+	// A browser drops one newline right after <textarea>, so the page must send two.
+	if body := posted.Body.String(); posted.Code != http.StatusBadRequest || !strings.Contains(body, ">\n\nfirst line</textarea") {
+		t.Fatalf("bad post = %d, want 400 with the leading blank line kept:\n%s", posted.Code, body)
+	}
+}
+
 func TestPasteFormGoesToTheReadPage(t *testing.T) {
 	posted := postForm(t, newPublicServer(t, ""), "/new-paste", url.Values{"content": {"hello"}, "slug": {"notes"}})
 	if posted.Code != http.StatusSeeOther || posted.Header().Get("Location") != "/view/notes?created=1" {

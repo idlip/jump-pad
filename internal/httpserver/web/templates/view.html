@@ -1,22 +1,36 @@
-{{define "view"}}{{template "top" .}}
-<main>
-  <h1>Paste {{.ID}}</h1>
-  {{if .Created}}
-  <figure>
-    <pre><samp><data value="201">201 Created</data>
-<a href="{{.RawURL}}">{{.RawURL}}</a></samp></pre>
-    <figcaption><button type="button" data-copy="{{.RawURL}}" hidden>Copy link</button></figcaption>
-  </figure>
-  {{end}}
-  <figure>
-    <pre><kbd>curl {{.RawURL}}</kbd>
+{{ define "view" }}
+  {{ template "top" . }}
+  <main>
+    <h1>Paste {{ .ID }}</h1>
+    {{ if .Created }}
+      <figure>
+        <pre><samp><data value="201">201 Created</data>
+<a href="{{ .RawURL }}">{{ .RawURL }}</a></samp></pre>
+        <figcaption>
+          <button type="button" data-copy="{{ .RawURL }}" hidden>
+            Copy link
+          </button>
+        </figcaption>
+      </figure>
+    {{ end }}
+    <figure>
+      {{/* prettier-ignore-start */}}
+<pre><kbd>curl {{.RawURL}}</kbd>
 <samp><data value="{{.Status}}">{{.Status}} {{.StatusText}}</data>{{if .Paste.Language}}
 X-Paste-Language: {{.Paste.Language}}{{end}}</samp></pre>
-    {{if .Error}}<figcaption>This paste {{if eq .Status 410}}has expired{{else}}does not exist{{end}}, so there is nothing to show.</figcaption>{{end}}
-  </figure>
-  {{if not .Error}}
-  <pre><code data-language="{{.Paste.Language}}">{{.Paste.Content}}</code></pre>
-  <p><a href="{{.RawURL}}">Raw text</a></p>
-  {{end}}
-</main>
-{{template "bottom" .}}{{end}}
+      {{/* prettier-ignore-end */}}
+      {{ if .Error }}
+        <figcaption>
+          This paste
+          {{ if eq .Status 410 }}has expired{{ else }}does not exist{{ end }},
+          so there is nothing to show.
+        </figcaption>
+      {{ end }}
+    </figure>
+    {{ if not .Error }}
+      <pre><code data-language="{{ .Paste.Language }}">{{ .Paste.Content }}</code></pre>
+      <p><a href="{{ .RawURL }}">Raw text</a></p>
+    {{ end }}
+  </main>
+  {{ template "bottom" . }}
+{{ end }}

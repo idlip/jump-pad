@@ -1,41 +1,81 @@
-{{define "refusal"}}{{if .Error}}
-<p role="alert">
-  <data value="{{.Status}}">{{.Status}} {{.StatusText}}</data>: {{.Error}}
-</p>
-{{end}}{{end}}
+{{ define "refusal" }}
+  {{ if .Error }}
+    <p role="alert">
+      <data value="{{ .Status }}">{{ .Status }} {{ .StatusText }}</data>:
+      {{ .Error }}
+    </p>
+  {{ end }}
 
-{{define "link-form"}}
-<form method="post" action="/new-redirect">
+{{ end }}
+
+{{ define "link-form" }}
+  <form method="post" action="/new-redirect">
+    <p>
+      <label for="slug">Slug</label>
+      <input
+        id="slug"
+        name="slug"
+        required
+        autocomplete="off"
+        value="{{ .Values.Get `slug` }}"
+      />
+    </p>
+    <p>
+      <label for="target_url">Target URL</label>
+      <input
+        id="target_url"
+        name="target_url"
+        type="url"
+        inputmode="url"
+        required
+        autocomplete="url"
+        placeholder="https://example.com/page"
+        value="{{ .Values.Get `target_url` }}"
+      />
+    </p>
+    {{ template "expiry" . }}
+    {{ template "token" . }}
+    <button type="submit">Create link</button>
+  </form>
+{{ end }}
+
+{{ define "expiry" }}
   <p>
-    <label for="slug">Slug</label>
-    <input id="slug" name="slug" required autocomplete="off" value="{{.Values.Get `slug`}}" />
+    <label for="expiry">Expiry</label>
+    <select id="expiry" name="expiry">
+      {{ range .ExpiryOptions }}
+        <option
+          value="{{ .Value }}"
+          {{ if eq .Value $.Expiry }}selected{{ end }}
+        >
+          {{ .Label }}
+        </option>
+      {{ end }}
+    </select>
   </p>
   <p>
-    <label for="target_url">Target URL</label>
-    <input id="target_url" name="target_url" type="url" inputmode="url" required autocomplete="url" placeholder="https://example.com/page" value="{{.Values.Get `target_url`}}" />
+    <label for="expiry_date">Or expires on</label>
+    <input
+      id="expiry_date"
+      name="expiry_date"
+      type="date"
+      value="{{ .Values.Get `expiry_date` }}"
+    />
   </p>
-  {{template "expiry" .}} {{template "token" .}}
-  <button type="submit">Create link</button>
-</form>
-{{end}}
+  <input type="hidden" name="timezone" value="" />
+{{ end }}
 
-{{define "expiry"}}
-<p>
-  <label for="expiry">Expiry</label>
-  <select id="expiry" name="expiry">
-    {{range .ExpiryOptions}}<option value="{{.Value}}" {{if eq .Value $.Expiry}}selected{{end}}>{{.Label}}</option>{{end}}
-  </select>
-</p>
-<p>
-  <label for="expiry_date">Or expires on</label>
-  <input id="expiry_date" name="expiry_date" type="date" value="{{.Values.Get `expiry_date`}}" />
-</p>
-<input type="hidden" name="timezone" value="" />
-{{end}}
-
-{{define "token"}}{{if .TokenRequired}}
-<p>
-  <label for="token">Auth token</label>
-  <input id="token" name="token" type="password" autocomplete="off" required />
-</p>
-{{end}}{{end}}
+{{ define "token" }}
+  {{ if .TokenRequired }}
+    <p>
+      <label for="token">Auth token</label>
+      <input
+        id="token"
+        name="token"
+        type="password"
+        autocomplete="off"
+        required
+      />
+    </p>
+  {{ end }}
+{{ end }}

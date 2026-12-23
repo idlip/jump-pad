@@ -1,17 +1,26 @@
-{{define "new-redirect"}}{{template "top" .}}
-<main>
-  <h1>New link</h1>
-  {{if .Created}}
-  <figure>
-    <pre><samp><data value="201">201 Created</data>
-<a href="{{.Created}}">{{.Created}}</a></samp></pre>
-    <figcaption><button type="button" data-copy="{{.Created}}" hidden>Copy link</button></figcaption>
-  </figure>
-  {{end}} {{template "refusal" .}}
-  {{template "link-form" .}}
-  <figure>
-    <pre><kbd>curl{{if .TokenRequired}} -H "X-Auth-Token: $TOKEN"{{end}} -d slug=docs -d target_url=https://example.com/page -d expiry=1w {{.BaseURL}}/redirects</kbd></pre>
-    <figcaption>The same request from a terminal.</figcaption>
-  </figure>
-</main>
-{{template "bottom" .}}{{end}}
+{{ define "new-redirect" }}
+  {{ template "top" . }}
+  <main>
+    <h1>New link</h1>
+    {{ if .Created }}
+      <figure>
+        <pre><samp><data value="201">201 Created</data>
+<a href="{{ .Created }}">{{ .Created }}</a></samp></pre>
+        <figcaption>
+          <button type="button" data-copy="{{ .Created }}" hidden>
+            Copy link
+          </button>
+        </figcaption>
+      </figure>
+    {{ end }}
+    {{ template "refusal" . }}
+    {{ template "link-form" . }}
+    <figure>
+      {{/* prettier-ignore-start */}}
+<pre><kbd>curl{{if .TokenRequired}} -H "X-Auth-Token: $TOKEN"{{end}} -d slug=docs -d target_url=https://example.com/page -d expiry=1w {{ .BaseURL }}/redirects</kbd></pre>
+      {{/* prettier-ignore-end */}}
+      <figcaption>The same request from a terminal.</figcaption>
+    </figure>
+  </main>
+  {{ template "bottom" . }}
+{{ end }}

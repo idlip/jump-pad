@@ -14,6 +14,13 @@
       devShells = forAllSystems (system:
         let
           pkgs = import nixpkgs { inherit system; };
+
+          # Prettier with the Go template plugin, for the page templates.
+          prettierGoTemplate = pkgs.writeShellScriptBin "prettier-go-template" ''
+            exec ${pkgs.prettier}/bin/prettier \
+              --plugin ${pkgs.prettier-plugin-go-template}/lib/node_modules/prettier-plugin-go-template/lib/index.js \
+              --parser go-template "$@"
+          '';
         in
         {
           default = pkgs.mkShell {
@@ -21,7 +28,7 @@
               go gopls gotools gofumpt
               sqlite
               just
-              prettier treefmt
+              prettier prettierGoTemplate treefmt
             ];
 
             shellHook = ''

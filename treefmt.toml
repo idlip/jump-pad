@@ -9,3 +9,9 @@ command = "prettier"
 options = ["--write"]
 includes = ["*.html", "*.css", "*.js"]
 excludes = ["**/static/vendor/**", "**/templates/**"] # Go templates are not HTML, and prettier breaks {{if}} inside a tag
+
+[formatter.templates]
+command = "prettier-go-template"
+options = ["--write"]
+includes = ["internal/httpserver/web/templates/*.html"]
+excludes = ["internal/httpserver/web/templates/layout.html"] # top and bottom split <html> across two defines, which the plugin cannot parse

@@ -1,10 +1,12 @@
-{{define "error"}}{{template "top" .}}
-<main>
-  <h1>{{.StatusText}}</h1>
-  <figure>
-    <pre><samp><data value="{{.Status}}">{{.Status}} {{.StatusText}}</data>
-{{.Error}}</samp></pre>
-  </figure>
-  <p><a href="/">Back to the start</a></p>
-</main>
-{{template "bottom" .}}{{end}}
+{{ define "error" }}
+  {{ template "top" . }}
+  <main>
+    <h1>{{ .StatusText }}</h1>
+    <figure>
+      <pre><samp><data value="{{ .Status }}">{{ .Status }} {{ .StatusText }}</data>
+{{ .Error }}</samp></pre>
+    </figure>
+    <p><a href="/">Back to the start</a></p>
+  </main>
+  {{ template "bottom" . }}
+{{ end }}
