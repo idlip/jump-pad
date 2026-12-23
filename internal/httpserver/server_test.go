@@ -168,6 +168,14 @@ func TestCreatePasteTooLarge(t *testing.T) {
 	}
 }
 
+func TestCreatePasteReportsTheDecodeError(t *testing.T) {
+	h := newPublicServer(t, "")
+	recorder := send(t, h, "POST", "/pastes", "{not json", "")
+	if recorder.Code != http.StatusBadRequest || !strings.Contains(recorder.Body.String(), "malformed JSON body") {
+		t.Fatalf("malformed paste = %d %q, want 400 with the reason", recorder.Code, recorder.Body.String())
+	}
+}
+
 func TestStaticConfigReportsTokenState(t *testing.T) {
 	body := send(t, newPublicServer(t, ""), "GET", "/static/config.js", "", "").Body.String()
 	if !strings.Contains(body, `"authRequired":false`) || !strings.Contains(body, `"adminEnabled":false`) {

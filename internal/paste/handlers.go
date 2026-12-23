@@ -42,7 +42,7 @@ func createHandler(db *sql.DB) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		var in Input
 		if err := api.Decode(r, &in); err != nil {
-			http.Error(w, "paste is too large or malformed", api.StatusFor(err))
+			http.Error(w, err.Error(), api.StatusFor(err))
 			return
 		}
 
