@@ -119,17 +119,17 @@ func Get(db *sql.DB, id string) (Paste, error) {
 	return one, err
 }
 
-// Lookup returns the content and the language for an id. It is Get plus
-// the expiry check, which is what a public visitor gets.
-func Lookup(db *sql.DB, id string, now time.Time) (content, language string, err error) {
+// Lookup returns the row for an id, content included. It is Get plus the
+// expiry check, which is what a public visitor gets.
+func Lookup(db *sql.DB, id string, now time.Time) (Paste, error) {
 	one, err := Get(db, id)
 	if err != nil {
-		return "", "", err
+		return Paste{}, err
 	}
 	if one.ExpiresAt != nil && now.Unix() > *one.ExpiresAt {
-		return "", "", api.ErrExpired
+		return Paste{}, api.ErrExpired
 	}
-	return one.Content, one.Language, nil
+	return one, nil
 }
 
 // List returns every row without its content, newest first.

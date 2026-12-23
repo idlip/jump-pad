@@ -29,9 +29,9 @@ func TestCreateAndLookup(t *testing.T) {
 		t.Fatalf("Create = %q, %v", slug, err)
 	}
 
-	target, err := Lookup(db, "docs", now)
-	if err != nil || target != "https://example.com" {
-		t.Fatalf("Lookup = %q, %v", target, err)
+	one, err := Lookup(db, "docs", now)
+	if err != nil || one.TargetURL != "https://example.com" {
+		t.Fatalf("Lookup = %+v, %v", one, err)
 	}
 
 	if _, err := Lookup(db, "missing", now); !errors.Is(err, api.ErrNotFound) {

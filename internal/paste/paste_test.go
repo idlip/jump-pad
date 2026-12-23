@@ -29,12 +29,12 @@ func TestCreateAndLookup(t *testing.T) {
 		t.Fatalf("Create = %q, %v", id, err)
 	}
 
-	content, language, err := Lookup(db, id, now)
-	if err != nil || content != "hello world" || language != "python" {
-		t.Fatalf("Lookup = %q, %q, %v", content, language, err)
+	one, err := Lookup(db, id, now)
+	if err != nil || one.Content != "hello world" || one.Language != "python" {
+		t.Fatalf("Lookup = %+v, %v", one, err)
 	}
 
-	if _, _, err := Lookup(db, "missing", now); !errors.Is(err, api.ErrNotFound) {
+	if _, err := Lookup(db, "missing", now); !errors.Is(err, api.ErrNotFound) {
 		t.Fatalf("Lookup(missing) = %v, want api.ErrNotFound", err)
 	}
 }
@@ -77,7 +77,7 @@ func TestGetReturnsExpiredRowAndListOmitsContent(t *testing.T) {
 		t.Fatalf("Create: %v", err)
 	}
 
-	if _, _, err := Lookup(db, id, now.Add(2*time.Hour)); !errors.Is(err, api.ErrExpired) {
+	if _, err := Lookup(db, id, now.Add(2*time.Hour)); !errors.Is(err, api.ErrExpired) {
 		t.Fatalf("Lookup = %v, want api.ErrExpired", err)
 	}
 	one, err := Get(db, id)

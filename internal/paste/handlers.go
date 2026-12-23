@@ -61,15 +61,15 @@ func createHandler(db *sql.DB, linkPrefix string) http.HandlerFunc {
 // travels in the X-Paste-Language header.
 func rawHandler(db *sql.DB) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		content, language, err := Lookup(db, r.PathValue("id"), time.Now())
+		one, err := Lookup(db, r.PathValue("id"), time.Now())
 		if err != nil {
 			http.Error(w, err.Error(), api.StatusFor(err))
 			return
 		}
-		if language != "" {
-			w.Header().Set("X-Paste-Language", language)
+		if one.Language != "" {
+			w.Header().Set("X-Paste-Language", one.Language)
 		}
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-		w.Write([]byte(content))
+		w.Write([]byte(one.Content))
 	}
 }

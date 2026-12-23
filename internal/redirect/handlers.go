@@ -61,11 +61,11 @@ func createHandler(db *sql.DB, linkPrefix string) http.HandlerFunc {
 // or expiry would never reach a past visitor.
 func lookupHandler(db *sql.DB) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		target, err := Lookup(db, r.PathValue("slug"), time.Now())
+		one, err := Lookup(db, r.PathValue("slug"), time.Now())
 		if err != nil {
 			http.Error(w, err.Error(), api.StatusFor(err))
 			return
 		}
-		http.Redirect(w, r, target, http.StatusFound)
+		http.Redirect(w, r, one.TargetURL, http.StatusFound)
 	}
 }

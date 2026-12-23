@@ -96,17 +96,17 @@ func Get(db *sql.DB, slug string) (Redirect, error) {
 	return one, err
 }
 
-// Lookup returns the target URL for a slug. It is Get plus the expiry
-// check, which is what a public visitor gets.
-func Lookup(db *sql.DB, slug string, now time.Time) (string, error) {
+// Lookup returns the row for a slug. It is Get plus the expiry check,
+// which is what a public visitor gets.
+func Lookup(db *sql.DB, slug string, now time.Time) (Redirect, error) {
 	one, err := Get(db, slug)
 	if err != nil {
-		return "", err
+		return Redirect{}, err
 	}
 	if one.ExpiresAt != nil && now.Unix() > *one.ExpiresAt {
-		return "", api.ErrExpired
+		return Redirect{}, api.ErrExpired
 	}
-	return one.TargetURL, nil
+	return one, nil
 }
 
 // List returns every row, newest first.
