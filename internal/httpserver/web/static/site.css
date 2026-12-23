@@ -1,7 +1,7 @@
 /* Hallmark · shape: app screen · genre: playful · theme: custom · redesign: full (public pages; admin kept)
  * idea: "the address is the main thing: you write the end of your own link on a line, and it comes back at the same size, ready to share"
  * vibe: "a name tag for a link, plain and warm"
- * paper: #ffffff (Modus Operandi) / #000000 (Haki) · accent: #005e8b / #5fd7af, base0C of each, the owner's own schemes · display: IBM Plex Sans 600 · body: IBM Plex Sans · outlier: IBM Plex Mono (the terminal block and pastes)
+ * paper: #ffffff (Modus Operandi) / #151c18 (Haki, lifted off pure black) · accent: #005e8b / #5fd7af, base0C of each, the owner's own schemes · display: IBM Plex Sans 600 · body: IBM Plex Sans · outlier: IBM Plex Mono (the terminal block and pastes)
  * nav: one top bar, wordmark and two destinations · signature: the address line, the same line in the form and in the result · states: empty form, refused, made
  * axes: light-and-dark/grotesk-sans/chromatic-cyan · posture: restrained, the accent marks the line you write on and the main action · contrast: checked by sloplint --render · v2.0.0 */
 /* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V4 · weakest: S, a form under a heading is every shortener; the address line itself is the field, so the page shows the link before it exists */
@@ -14,25 +14,28 @@
 
 /* The palette is base16 (https://github.com/chriskempson/base16): swap the
    --base0X pairs for any published scheme to reskin every page. Each slot
-   has one job here: 0C jumps (links, 302, the primary action), 0B is
-   created (201), 08 is a fault (4xx), and 03 is gone (410). */
+   has one job here: 0C jumps (links, 302, the primary action), 0D is
+   success (2xx), 08 is a fault (4xx), and 03 is gone (410). 0D, not
+   0B, takes success, because Haki's 0B and 0C look alike. */
 :root {
   color-scheme: light dark;
-  /* Light is Modus Operandi, dark is Haki, from the owner's own site.el. */
-  --base00: light-dark(#ffffff, #000000); /* paper */
-  --base01: light-dark(#f2f2f2, #0a0f0a); /* paper of the exchange */
-  --base02: light-dark(#d7d7d7, #111c17); /* rules, selection */
+  /* Light is Modus Operandi, dark is Haki, from the owner's own site.el.
+     Haki's paper, surface, rules, and inks are lifted off pure black and
+     pure white, in the same green tint, so dark mode is easy on the eyes. */
+  --base00: light-dark(#ffffff, #151c18); /* paper */
+  --base01: light-dark(#f2f2f2, #1c2520); /* paper of the exchange */
+  --base02: light-dark(#d7d7d7, #2d3a33); /* rules, selection */
   --base03: light-dark(#595959, #b4aeae); /* muted, gone */
-  --base04: light-dark(#193668, #888888); /* second ink */
-  --base05: light-dark(#000000, #ffffff); /* ink */
-  --base06: light-dark(#000000, #ffffff);
+  --base04: light-dark(#193668, #a3aca7); /* second ink */
+  --base05: light-dark(#000000, #e4e9e5); /* ink */
+  --base06: light-dark(#000000, #e4e9e5);
   --base07: light-dark(#ffffff, #ffffff);
   --base08: light-dark(#a60000, #ffa9bf); /* fault */
   --base09: light-dark(#884900, #fab387);
   --base0A: light-dark(#6f5500, #d0bc00);
-  --base0B: light-dark(#006800, #6ae4b9); /* created */
+  --base0B: light-dark(#006800, #6ae4b9); /* strings in code */
   --base0C: light-dark(#005e8b, #5fd7af); /* jump */
-  --base0D: light-dark(#0031a9, #2fafff);
+  --base0D: light-dark(#0031a9, #2fafff); /* success (2xx) */
   --base0E: light-dark(#531ab6, #ab82ff);
   --base0F: light-dark(#a0132f, #248f6c);
   --color-accent: var(--base0C); /* jump: links, 302, the primary action */
@@ -209,7 +212,7 @@ figcaption {
 
 /* Colour is the status code. */
 data[value^="2"] {
-  color: var(--base0B);
+  color: var(--base0D);
   font-weight: 600;
 }
 data[value^="3"] {
