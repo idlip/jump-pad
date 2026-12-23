@@ -99,6 +99,9 @@ func TestFormRefusesAPostFromAnotherSite(t *testing.T) {
 	if recorder.Code != http.StatusForbidden || !strings.HasPrefix(recorder.Header().Get("Content-Type"), "text/html") {
 		t.Fatalf("cross-site post = %d %q, want 403 as a page", recorder.Code, recorder.Header().Get("Content-Type"))
 	}
+	if body := recorder.Body.String(); !strings.Contains(body, "This form came from another site") {
+		t.Fatalf("the 403 page does not say what happened in plain words:\n%s", body)
+	}
 }
 
 func TestReadPageShowsThePasteEscaped(t *testing.T) {

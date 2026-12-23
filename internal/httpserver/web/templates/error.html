@@ -1,12 +1,27 @@
 {{ define "error" }}
   {{ template "top" . }}
   <main>
-    <h1>{{ .StatusText }}</h1>
-    <figure>
-      <pre><samp><data value="{{ .Status }}">{{ .Status }} {{ .StatusText }}</data>
-{{ .Error }}</samp></pre>
-    </figure>
+    {{ if eq .Status 403 }}
+      <h1>This form came from another site</h1>
+      <p>
+        jump-pad takes forms only from its own pages. Open the form here and try
+        again.
+      </p>
+    {{ else if eq .Status 429 }}
+      <h1>Too many tries</h1>
+      <p>Wait a minute, then try again.</p>
+    {{ else }}
+      <h1>{{ .StatusText }}</h1>
+      <p>{{ .Error }}</p>
+    {{ end }}
     <p><a href="/">Back to the start</a></p>
+    <details>
+      <summary>What the server answered</summary>
+      <figure>
+        <pre><samp><data value="{{ .Status }}">{{ .Status }} {{ .StatusText }}</data>
+{{ .Error }}</samp></pre>
+      </figure>
+    </details>
   </main>
   {{ template "bottom" . }}
 {{ end }}

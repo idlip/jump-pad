@@ -1,9 +1,6 @@
 {{ define "refusal" }}
   {{ if .Error }}
-    <p role="alert">
-      <data value="{{ .Status }}">{{ .Status }} {{ .StatusText }}</data>:
-      {{ .Error }}
-    </p>
+    <p role="alert">That did not work: {{ .Error }}</p>
   {{ end }}
 
 {{ end }}
