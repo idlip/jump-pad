@@ -52,7 +52,9 @@ func createHandler(db *sql.DB) http.HandlerFunc {
 	}
 }
 
-// lookupHandler answers 301 to the target URL, or 404 or 410.
+// lookupHandler answers 302 to the target URL, or 404 or 410. It is not
+// 301, because a browser keeps a 301 forever, and a later edit, remove,
+// or expiry would never reach a past visitor.
 func lookupHandler(db *sql.DB) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		target, err := Lookup(db, r.PathValue("slug"), time.Now())
@@ -60,6 +62,6 @@ func lookupHandler(db *sql.DB) http.HandlerFunc {
 			http.Error(w, err.Error(), api.StatusFor(err))
 			return
 		}
-		http.Redirect(w, r, target, http.StatusMovedPermanently)
+		http.Redirect(w, r, target, http.StatusFound)
 	}
 }

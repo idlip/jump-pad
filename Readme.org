@@ -53,7 +53,7 @@ The intention is to make it work forever, thus wholly stays vanilla in implement
 | Method | Path                                     | Auth  | Notes                                                                        |
 |--------+------------------------------------------+-------+------------------------------------------------------------------------------|
 | POST   | =/redirects=                               | yes   | form: =slug=, =target_url=, =expiry=                                               |
-| GET    | ={redirect_prefix}{slug}=                  | no    | 301 to target, 404, or 410 if expired; prefix defaults to =/=                  |
+| GET    | ={redirect_prefix}{slug}=                  | no    | 302 to target, 404, or 410 if expired; prefix defaults to =/=                  |
 | POST   | =/pastes=                                  | yes   | form: =content=, =language=, =expiry=; 500KB cap                                   |
 | GET    | ={paste_prefix}{id}=                       | no    | raw text + =X-Paste-Language= header, 404, or 410; prefix defaults to =/pastes/= |
 | GET    | =/=, =/new-redirect=, =/new-paste=, =/view/{id}= | no    | same single-page frontend for all four; client-side JS picks the view        |

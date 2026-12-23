@@ -87,7 +87,7 @@ func TestCreateAndRedirect(t *testing.T) {
 
 	recorder = httptest.NewRecorder()
 	h.ServeHTTP(recorder, httptest.NewRequest("GET", "/docs", nil))
-	if recorder.Code != http.StatusMovedPermanently || recorder.Header().Get("Location") != "https://example.com" {
+	if recorder.Code != http.StatusFound || recorder.Header().Get("Location") != "https://example.com" {
 		t.Fatalf("redirect = %d %q", recorder.Code, recorder.Header().Get("Location"))
 	}
 
@@ -157,8 +157,8 @@ func TestConfigurablePrefixes(t *testing.T) {
 	postForm(t, h, "/redirects", url.Values{"slug": {"docs"}, "target_url": {"https://example.com"}})
 	recorder := httptest.NewRecorder()
 	h.ServeHTTP(recorder, httptest.NewRequest("GET", "/r/docs", nil))
-	if recorder.Code != http.StatusMovedPermanently {
-		t.Fatalf("GET /r/docs = %d, want 301", recorder.Code)
+	if recorder.Code != http.StatusFound {
+		t.Fatalf("GET /r/docs = %d, want 302", recorder.Code)
 	}
 
 	id := postForm(t, h, "/pastes", url.Values{"content": {"hello"}}).Body.String()
