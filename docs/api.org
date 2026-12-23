@@ -58,7 +58,7 @@ These routes need the create token when ~auth_token~ is set. The token arrives i
 
 ** ~POST /redirects~
 
-Create a redirect and answer with its final slug as plain text.
+Create a redirect. Answer 201 with its full URL as plain text and in the Location header.
 
 Counts toward the create limit: ~create_limit~ requests a minute for one client. Over it, the answer is 429 with a ~Retry-After~ header.
 
@@ -71,7 +71,7 @@ Counts toward the create limit: ~create_limit~ requests a minute for one client.
 
 ** ~POST /pastes~
 
-Store a paste and answer with its final id as plain text.
+Store a paste. Answer 201 with the full URL of its raw text as plain text and in the Location header.
 
 Counts toward the create limit: ~create_limit~ requests a minute for one client. Over it, the answer is 429 with a ~Retry-After~ header.
 

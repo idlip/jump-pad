@@ -2,23 +2,17 @@
 // the current path -- server sends this same file for every page route.
 
 route();
-wireCreateForm("redirect-form", "/redirects", "redirect-token", (out, slug) => {
-  renderLinkRow(
-    out,
-    location.origin + window.JUMPPAD_CONFIG.redirectPrefix + slug,
-    "Your short link",
-  );
+wireCreateForm("redirect-form", "/redirects", "redirect-token", (out, link) => {
+  renderLinkRow(out, link, "Your short link");
 });
-wireCreateForm("paste-form", "/pastes", "paste-token", (out, id) => {
-  renderLinkRow(out, location.origin + "/view/" + id, "Highlighted view");
+wireCreateForm("paste-form", "/pastes", "paste-token", (out, rawLink) => {
+  const id = rawLink.slice(rawLink.lastIndexOf("/") + 1);
+  renderLinkRow(out, new URL("/view/" + id, rawLink).href, "Highlighted view");
   renderLinkRow(
     out,
-    location.origin + window.JUMPPAD_CONFIG.pastePrefix + id,
+    rawLink,
     "Raw text",
-    "works with curl too: curl " +
-      location.origin +
-      window.JUMPPAD_CONFIG.pastePrefix +
-      id,
+    "works with curl too: curl " + rawLink,
   );
 });
 wirePastePreviewToggle();
@@ -79,7 +73,7 @@ function wireCreateForm(formId, path, tokenId, renderResult) {
     try {
       const text = await submitForm(form, path, tokenId);
       out.textContent = "";
-      renderResult(out, text);
+      renderResult(out, text.trim());
     } catch (err) {
       out.textContent = "Error: " + err.message;
     }

@@ -24,6 +24,9 @@ import (
 // adminToken is long enough to pass config.Validate.
 const adminToken = "admin-token-0123456789"
 
+// testBase is the base_url of the public and admin test servers.
+const testBase = "https://jp.example"
+
 // newServer returns a server over a fresh migrated database.
 func newServer(t *testing.T, cfg config.Config) *Server {
 	t.Helper()
@@ -41,6 +44,7 @@ func newPublicServer(t *testing.T, token string) http.Handler {
 	t.Helper()
 	cfg := config.Defaults()
 	cfg.AuthToken = token
+	cfg.BaseURL = testBase
 	return newServer(t, cfg).Routes()
 }
 
@@ -48,8 +52,20 @@ func newPublicServer(t *testing.T, token string) http.Handler {
 func newAdminServer(t *testing.T) http.Handler {
 	t.Helper()
 	cfg := config.Defaults()
+	cfg.BaseURL = testBase
 	cfg.AdminToken = adminToken
 	return newServer(t, cfg).Routes()
+}
+
+// linkPath reads the link a create answered with, and returns its path, so
+// a test can request it.
+func linkPath(t *testing.T, recorder *httptest.ResponseRecorder) string {
+	t.Helper()
+	link, err := url.Parse(strings.TrimSpace(recorder.Body.String()))
+	if err != nil {
+		t.Fatalf("create answered %q, not a link: %v", recorder.Body.String(), err)
+	}
+	return link.Path
 }
 
 // expire moves the expiry of one row an hour into the past. The API refuses
@@ -90,8 +106,9 @@ func TestCreateAndRedirect(t *testing.T) {
 	h := newPublicServer(t, "")
 
 	recorder := postForm(t, h, "/redirects", url.Values{"slug": {"docs"}, "target_url": {"https://example.com"}})
-	if recorder.Code != http.StatusOK || recorder.Body.String() != "docs" {
-		t.Fatalf("create = %d %q", recorder.Code, recorder.Body.String())
+	want := testBase + "/docs"
+	if recorder.Code != http.StatusCreated || recorder.Body.String() != want+"\n" || recorder.Header().Get("Location") != want {
+		t.Fatalf("create = %d %q, Location %q, want 201 with %s", recorder.Code, recorder.Body.String(), recorder.Header().Get("Location"), want)
 	}
 
 	recorder = httptest.NewRecorder()
@@ -143,13 +160,13 @@ func TestCreateAndServePaste(t *testing.T) {
 	h := newPublicServer(t, "")
 
 	recorder := postForm(t, h, "/pastes", url.Values{"content": {"hello"}, "language": {"python"}})
-	if recorder.Code != http.StatusOK {
+	if recorder.Code != http.StatusCreated {
 		t.Fatalf("create paste = %d", recorder.Code)
 	}
-	id := recorder.Body.String()
+	path := linkPath(t, recorder)
 
 	recorder = httptest.NewRecorder()
-	h.ServeHTTP(recorder, httptest.NewRequest("GET", "/pastes/"+id, nil))
+	h.ServeHTTP(recorder, httptest.NewRequest("GET", path, nil))
 	if recorder.Code != http.StatusOK || recorder.Body.String() != "hello" {
 		t.Fatalf("serve paste = %d %q", recorder.Code, recorder.Body.String())
 	}
@@ -188,8 +205,8 @@ func TestCreateRoutesAreLimited(t *testing.T) {
 	cfg.CreateLimit = 0
 	h = newServer(t, cfg).Routes()
 	for range 3 {
-		if code := postForm(t, h, "/pastes", url.Values{"content": {"x"}}).Code; code != http.StatusOK {
-			t.Fatalf("create with the limit off = %d, want 200", code)
+		if code := postForm(t, h, "/pastes", url.Values{"content": {"x"}}).Code; code != http.StatusCreated {
+			t.Fatalf("create with the limit off = %d, want 201", code)
 		}
 	}
 }
@@ -217,11 +234,14 @@ func TestConfigurablePrefixes(t *testing.T) {
 		t.Fatalf("GET /r/docs = %d, want 302", recorder.Code)
 	}
 
-	id := postForm(t, h, "/pastes", url.Values{"content": {"hello"}}).Body.String()
+	path := linkPath(t, postForm(t, h, "/pastes", url.Values{"content": {"hello"}}))
+	if !strings.HasPrefix(path, "/p/") {
+		t.Fatalf("paste link path = %q, want the /p/ prefix", path)
+	}
 	recorder = httptest.NewRecorder()
-	h.ServeHTTP(recorder, httptest.NewRequest("GET", "/p/"+id, nil))
+	h.ServeHTTP(recorder, httptest.NewRequest("GET", path, nil))
 	if recorder.Code != http.StatusOK || recorder.Body.String() != "hello" {
-		t.Fatalf("GET /p/%s = %d %q", id, recorder.Code, recorder.Body.String())
+		t.Fatalf("GET %s = %d %q", path, recorder.Code, recorder.Body.String())
 	}
 }
 
@@ -238,8 +258,8 @@ func TestCreateRequiresToken(t *testing.T) {
 	request.Header.Set("X-Auth-Token", "secret")
 	recorder := httptest.NewRecorder()
 	h.ServeHTTP(recorder, request)
-	if recorder.Code != http.StatusOK {
-		t.Fatalf("with a token = %d, want 200", recorder.Code)
+	if recorder.Code != http.StatusCreated {
+		t.Fatalf("with a token = %d, want 201", recorder.Code)
 	}
 }
 

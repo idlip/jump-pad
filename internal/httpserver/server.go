@@ -11,6 +11,7 @@ import (
 	"io/fs"
 	"net/http"
 	"os"
+	"strings"
 
 	"jump-pad/internal/admin"
 	"jump-pad/internal/api"
@@ -33,6 +34,7 @@ const contentPolicy = "default-src 'self'; base-uri 'none'; object-src 'none'; f
 type Server struct {
 	db             *sql.DB
 	cfg            config.Config
+	base           string // base_url with no trailing slash
 	redirectPrefix string
 	pastePrefix    string
 	limiter        *ratelimit.Limiter // nil when create_limit is 0
@@ -44,6 +46,7 @@ func New(db *sql.DB, cfg config.Config) *Server {
 	return &Server{
 		db:             db,
 		cfg:            cfg,
+		base:           strings.TrimSuffix(cfg.BaseURL, "/"),
 		redirectPrefix: config.NormalizePrefix(cfg.RedirectPrefix),
 		pastePrefix:    config.NormalizePrefix(cfg.PastePrefix),
 		limiter:        newLimiter(cfg),
@@ -89,8 +92,8 @@ func (s *Server) RouteTable() []api.Route {
 		},
 	}
 
-	routes = append(routes, redirect.Routes(s.db, s.redirectPrefix)...)
-	routes = append(routes, paste.Routes(s.db, s.pastePrefix)...)
+	routes = append(routes, redirect.Routes(s.db, s.redirectPrefix, s.base)...)
+	routes = append(routes, paste.Routes(s.db, s.pastePrefix, s.base)...)
 	if s.cfg.AdminToken != "" {
 		routes = append(routes, admin.Routes(s.db)...)
 	}

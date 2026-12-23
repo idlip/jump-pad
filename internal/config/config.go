@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/netip"
+	"net/url"
 	"strconv"
 	"strings"
 )
@@ -17,6 +18,7 @@ const MinAdminTokenLength = 16
 // flags.
 type Config struct {
 	Addr           string         // e.g. ":8080"
+	BaseURL        string         // public origin, e.g. "https://jp.example"; every answered link starts with it
 	DBPath         string         // sqlite file path
 	AuthToken      string         // secret for the create routes; empty means open
 	AdminToken     string         // secret for the admin routes; empty removes them
@@ -61,6 +63,9 @@ func (c Config) Validate() error {
 	if c.CreateLimit < 0 {
 		return fmt.Errorf("create_limit must be 0 (off) or more, and is %d", c.CreateLimit)
 	}
+	if err := validBaseURL(c.BaseURL); err != nil {
+		return err
+	}
 	if c.AdminToken == "" {
 		return nil
 	}
@@ -102,6 +107,8 @@ func (c *Config) Set(key, value string) error {
 	switch key {
 	case "addr":
 		c.Addr = value
+	case "base_url":
+		c.BaseURL = value
 	case "db_path":
 		c.DBPath = value
 	case "auth_token":
@@ -149,4 +156,21 @@ func parseProxies(list string) ([]netip.Prefix, error) {
 		proxies = append(proxies, netip.PrefixFrom(addr, addr.BitLen()))
 	}
 	return proxies, nil
+}
+
+// validBaseURL makes sure base_url is an http or https origin with no path,
+// query, or fragment. It is required, so a link never comes from the Host
+// header of a request, which a client can forge.
+func validBaseURL(raw string) error {
+	if raw == "" {
+		return errors.New("base_url must be set, e.g. https://jp.example, so every answered link starts with it")
+	}
+	parsed, err := url.Parse(raw)
+	if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Host == "" {
+		return fmt.Errorf("base_url %q must be an http or https address, e.g. https://jp.example", raw)
+	}
+	if strings.Trim(parsed.Path, "/") != "" || parsed.RawQuery != "" || parsed.Fragment != "" || parsed.User != nil {
+		return fmt.Errorf("base_url %q must have no path, query, user, or fragment", raw)
+	}
+	return nil
 }

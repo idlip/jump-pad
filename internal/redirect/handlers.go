@@ -10,23 +10,23 @@ import (
 	"jump-pad/internal/valid"
 )
 
-// Routes returns the public routes of this feature. The create route
-// answers with the final slug as plain text, because a person with curl
-// reads that answer.
-func Routes(db *sql.DB, prefix string) []api.Route {
+// Routes returns the public routes of this feature. base is the base_url
+// setting. The create route answers with the full URL as plain text,
+// because a person with curl reads that answer.
+func Routes(db *sql.DB, prefix, base string) []api.Route {
 	return []api.Route{{
 		Method:  "POST",
 		Pattern: "/redirects",
 		Access:  api.CreateToken,
 		Limited: true,
-		Summary: "Create a redirect and answer with its final slug as plain text.",
+		Summary: "Create a redirect. Answer 201 with its full URL as plain text and in the Location header.",
 		Params: []api.Param{
 			{Name: "slug", Required: true, Description: "Wanted short name. A taken name gets a numeric suffix."},
 			{Name: "target_url", Required: true, Description: "Full http or https URL to send the visitor to."},
 			{Name: "expiry", Description: valid.ExpiryHelp},
 			{Name: "timezone", Description: valid.TimezoneHelp},
 		},
-		Handler: createHandler(db),
+		Handler: createHandler(db, base+prefix),
 	}, {
 		Method:  "GET",
 		Pattern: fmt.Sprintf("%s{slug}", prefix),
@@ -37,8 +37,9 @@ func Routes(db *sql.DB, prefix string) []api.Route {
 	}}
 }
 
-// createHandler stores one redirect from a form or JSON body.
-func createHandler(db *sql.DB) http.HandlerFunc {
+// createHandler stores one redirect from a form or JSON body, and answers
+// with linkPrefix plus the final slug.
+func createHandler(db *sql.DB, linkPrefix string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		var in Input
 		if err := api.Decode(r, &in); err != nil {
@@ -51,7 +52,7 @@ func createHandler(db *sql.DB) http.HandlerFunc {
 			http.Error(w, err.Error(), api.StatusFor(err))
 			return
 		}
-		w.Write([]byte(slug))
+		api.WriteLink(w, linkPrefix+slug)
 	}
 }
 

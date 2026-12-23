@@ -6,7 +6,7 @@ build:
 
 # Build+run against a scratch DB, for live manual testing
 dev:
-    go run ./cmd/jump-pad -addr :8080 -db dev.db
+    go run ./cmd/jump-pad -addr :8080 -db dev.db -base-url http://localhost:8080
 
 # Run the test suite
 test:

@@ -1,7 +1,11 @@
-# Plain key=value, one per line. Everything here is optional
-# keep their built-in default (see internal/config/config.go).
+# Plain key=value, one per line. Every key except base_url is optional;
+# a missing key keeps its built-in default (see internal/config/config.go).
 
 addr = :8080
+# base_url is required: every link the server answers starts with it.
+# The server refuses to start without it, so a link never comes from the
+# Host header of a request. No path: jump-pad serves from the root.
+base_url = https://jp.example
 db_path = /var/lib/jump-pad/jumppad.db
 auth_token = change-me
 

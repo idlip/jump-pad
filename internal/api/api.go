@@ -192,3 +192,12 @@ func LimitBody(max int64, h http.HandlerFunc) http.HandlerFunc {
 		h(w, r)
 	}
 }
+
+// WriteLink answers 201 with link as one line of plain text, and in the
+// Location header. curl prints the line, and a client can read either.
+func WriteLink(w http.ResponseWriter, link string) {
+	w.Header().Set("Location", link)
+	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+	w.WriteHeader(http.StatusCreated)
+	fmt.Fprintln(w, link)
+}

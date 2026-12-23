@@ -24,6 +24,7 @@ import (
 func main() {
 	flags := map[string]*string{
 		"addr":            flag.String("addr", "", "listen address, e.g. :8080"),
+		"base_url":        flag.String("base-url", "", "public address, e.g. https://jp.example; required"),
 		"db_path":         flag.String("db", "", "sqlite file path"),
 		"auth_token":      flag.String("token", "", "secret required on the create routes"),
 		"admin_token":     flag.String("admin-token", "", "secret required on the admin routes; empty removes them"),

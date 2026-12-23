@@ -45,12 +45,15 @@ func TestValidate(t *testing.T) {
 		cfg     Config
 		wantErr bool
 	}{
-		{"defaults", Defaults(), false},
-		{"an admin token that is long enough", Config{PastePrefix: "/pastes/", AdminToken: "admin-token-0123456789"}, false},
-		{"the two prefixes resolve the same", Config{RedirectPrefix: "", PastePrefix: "/"}, true},
-		{"the admin token is too short", Config{PastePrefix: "/pastes/", AdminToken: "short"}, true},
-		{"the two tokens are equal", Config{PastePrefix: "/pastes/", AuthToken: "admin-token-0123456789", AdminToken: "admin-token-0123456789"}, true},
-		{"a negative create limit", Config{PastePrefix: "/pastes/", CreateLimit: -1}, true},
+		{"the defaults, which have no base_url", Defaults(), true},
+		{"a base_url with a trailing slash", Config{PastePrefix: "/pastes/", BaseURL: "https://jp.example/"}, false},
+		{"a base_url with a path", Config{PastePrefix: "/pastes/", BaseURL: "https://jp.example/jump"}, true},
+		{"a base_url that is not http", Config{PastePrefix: "/pastes/", BaseURL: "ftp://jp.example"}, true},
+		{"an admin token that is long enough", Config{PastePrefix: "/pastes/", BaseURL: "https://jp.example", AdminToken: "admin-token-0123456789"}, false},
+		{"the two prefixes resolve the same", Config{BaseURL: "https://jp.example", RedirectPrefix: "", PastePrefix: "/"}, true},
+		{"the admin token is too short", Config{PastePrefix: "/pastes/", BaseURL: "https://jp.example", AdminToken: "short"}, true},
+		{"the two tokens are equal", Config{PastePrefix: "/pastes/", BaseURL: "https://jp.example", AuthToken: "admin-token-0123456789", AdminToken: "admin-token-0123456789"}, true},
+		{"a negative create limit", Config{PastePrefix: "/pastes/", BaseURL: "https://jp.example", CreateLimit: -1}, true},
 	}
 
 	for _, one := range cases {

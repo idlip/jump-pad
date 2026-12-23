@@ -52,9 +52,9 @@ The intention is to make it work forever, thus wholly stays vanilla in implement
 :END:
 | Method | Path                                     | Auth  | Notes                                                                        |
 |--------+------------------------------------------+-------+------------------------------------------------------------------------------|
-| POST   | =/redirects=                               | yes   | form: =slug=, =target_url=, =expiry=                                               |
+| POST   | =/redirects=                               | yes   | form: =slug=, =target_url=, =expiry=; answers 201 with the full URL               |
 | GET    | ={redirect_prefix}{slug}=                  | no    | 302 to target, 404, or 410 if expired; prefix defaults to =/=                  |
-| POST   | =/pastes=                                  | yes   | form: =content=, =language=, =expiry=; 500KB cap                                   |
+| POST   | =/pastes=                                  | yes   | form: =content=, =language=, =expiry=; 500KB cap; answers 201 with the raw URL    |
 | GET    | ={paste_prefix}{id}=                       | no    | raw text + =X-Paste-Language= header, 404, or 410; prefix defaults to =/pastes/= |
 | GET    | =/=, =/new-redirect=, =/new-paste=, =/view/{id}= | no    | same single-page frontend for all four; client-side JS picks the view        |
 | GET    | =/static/*=                                | no    | frontend assets (style.css, app.js, vendored highlight.js)                   |
@@ -73,6 +73,7 @@ Config file is plain =key=value= (see =deploy/jump-pad.conf.example=).
 
 | Key             | Flag             | Default            |
 |-----------------+------------------+--------------------|
+| =base_url=        | =-base-url=        | /(none, required)/   |
 | =addr=            | =-addr=            | =:8080=              |
 | =db_path=         | =-db=              | =jumppad.db=         |
 | =auth_token=      | =-token=           | /(none, open)/       |
@@ -87,6 +88,8 @@ Config file is plain =key=value= (see =deploy/jump-pad.conf.example=).
 param.GET routes are always open.=redirect_prefix=/=paste_prefix= must resolve to different values
 (checked at startup) e.g. set =/r/= and =/p/= for short vanity paths, or leave paste_prefix at its
 default and just set =redirect_prefix = /r/=.
+
+=base_url= is the public address of the server, such as =https://jp.example=, with no path. It is required: the server refuses to start without it. A create answers with a full link that starts with it, as one line of plain text and in the =Location= header, so =curl -d content=hi https://jp.example/pastes= prints a link you can paste. A link never comes from the =Host= header of a request, which a client can forge.
 
 =create_limit= caps the creates (=POST /redirects=, =POST /pastes=) of one client a minute; over it the answer is =429= with a =Retry-After= header, and =0= turns the limit off. A client is one IPv4 address, or one IPv6 /64 block. Behind a reverse proxy, list its address in =trusted_proxies= (addresses or CIDR blocks, split by commas); the =X-Forwarded-For= header is read only from those, because anyone can write it. With no trusted proxy, every visitor behind the proxy shares one limit.
 
