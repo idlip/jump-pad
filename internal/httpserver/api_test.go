@@ -47,6 +47,22 @@ func TestAPIRoundTrip(t *testing.T) {
 	}
 }
 
+func TestOpenAPIDescribesTheRunningServer(t *testing.T) {
+	public := decodeJSON(t, send(t, newPublicServer(t, ""), "GET", "/api/v1/openapi.json", "", ""))
+	paths := public["paths"].(map[string]any)
+	if public["openapi"] != "3.1.0" || paths["/api/v1/redirects"] == nil {
+		t.Fatalf("document = %v, want OpenAPI 3.1 with the v1 routes", public)
+	}
+	if paths["/admin/api/items"] != nil {
+		t.Fatal("the admin routes appear with no admin token")
+	}
+
+	admin := decodeJSON(t, send(t, newAdminServer(t), "GET", "/api/v1/openapi.json", "", ""))
+	if admin["paths"].(map[string]any)["/admin/api/items"] == nil {
+		t.Fatal("the admin routes are missing with an admin token")
+	}
+}
+
 func TestAPITakesTheTokenFromTheHeaderOnly(t *testing.T) {
 	h := newPublicServer(t, "secret")
 	inQuery := send(t, h, "POST", "/api/v1/pastes?token=secret", `{"content":"hello"}`, "")

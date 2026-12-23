@@ -83,6 +83,7 @@ For programs: a browser extension, an editor package, a script. The plain routes
 - The create token arrives in the =X-Auth-Token= header only. A =?token== query parameter is refused, because a token in a URL reaches logs.
 - Times are Unix seconds. =expires_at= is =null= for forever.
 - The promise of v1: a field can be added, and no field is renamed or removed. A change that breaks a client gets =/api/v2/=.
+- =GET /api/v1/openapi.json= answers the OpenAPI 3.1 document of the running server, built from the same route table that serves the routes. A client generator can read it.
 
 ** Config
 :PROPERTIES:

@@ -50,6 +50,8 @@ type Route struct {
 	Access  Access
 	Limited bool // counts toward the create limit of one client
 	JSON    bool // answers JSON, errors included, and reads a token from the header only
+	Status  int  // success status when it is not the usual one: 201 for POST, 204 for PUT and DELETE, 200 for GET
+	Answer  any  // a value of the JSON answer type; the OpenAPI document reads its json tags
 	Summary string
 	Params  []Param
 	Handler http.HandlerFunc

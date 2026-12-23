@@ -28,6 +28,12 @@ Serve the highlighted read page for a paste.
 
 Serve the admin page. The page itself is public, and its API needs the admin token.
 
+** ~GET /api/v1/openapi.json~
+
+Answer with the OpenAPI 3.1 document of this server, built from this route table.
+
+Answers JSON. An error is ~{"error": "..."}~. A token arrives in the ~X-Auth-Token~ header only.
+
 ** ~GET /static/config.js~
 
 Answer with the resolved prefixes and the auth state as JavaScript, for the frontend.

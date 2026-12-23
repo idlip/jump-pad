@@ -17,6 +17,7 @@ import (
 	"jump-pad/internal/api"
 	"jump-pad/internal/auth"
 	"jump-pad/internal/config"
+	"jump-pad/internal/openapi"
 	"jump-pad/internal/paste"
 	"jump-pad/internal/ratelimit"
 	"jump-pad/internal/redirect"
@@ -76,6 +77,14 @@ func (s *Server) RouteTable() []api.Route {
 		s.pageRoute("/new-paste", "Serve the paste creation form."),
 		s.pageRoute(paste.ViewPrefix+"{id}", "Serve the highlighted read page for a paste."),
 		s.pageRoute("/admin", "Serve the admin page. The page itself is public, and its API needs the admin token."),
+		{
+			Method:  "GET",
+			Pattern: "/api/v1/openapi.json",
+			Access:  api.Public,
+			JSON:    true,
+			Summary: "Answer with the OpenAPI 3.1 document of this server, built from this route table.",
+			Handler: s.openAPI,
+		},
 		{
 			Method:  "GET",
 			Pattern: "/static/config.js",
@@ -212,6 +221,12 @@ func (s *Server) static(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	http.StripPrefix("/static/", http.FileServerFS(staticFiles)).ServeHTTP(w, r)
+}
+
+// openAPI answers with the OpenAPI document. It reads the route table per
+// request, so the admin routes appear only when they exist.
+func (s *Server) openAPI(w http.ResponseWriter, r *http.Request) {
+	api.WriteJSON(w, http.StatusOK, openapi.Document(s.RouteTable(), s.base, s.cfg.AuthToken != ""))
 }
 
 // staticConfig tells the frontend the resolved prefixes and which tokens

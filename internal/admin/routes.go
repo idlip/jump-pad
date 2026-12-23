@@ -48,6 +48,7 @@ func Routes(db *sql.DB) []api.Route {
 		Pattern: "/admin/api/items",
 		Access:  api.AdminToken,
 		JSON:    true,
+		Answer:  Items{},
 		Summary: "List every redirect and every paste, expired rows included. Pastes carry no content.",
 		Handler: api.Handle(func(r *http.Request) (any, int, error) {
 			redirects, err := redirect.List(db)
@@ -65,6 +66,7 @@ func Routes(db *sql.DB) []api.Route {
 		Pattern: "/admin/api/pastes/{id}",
 		Access:  api.AdminToken,
 		JSON:    true,
+		Answer:  paste.Paste{},
 		Summary: "Read one paste with its content, whether it is expired or not.",
 		Params:  []api.Param{{Name: "id", Required: true, Description: "The paste id in the path."}},
 		Handler: api.Handle(func(r *http.Request) (any, int, error) {
@@ -79,6 +81,7 @@ func Routes(db *sql.DB) []api.Route {
 		Pattern: "/admin/api/redirects",
 		Access:  api.AdminToken,
 		JSON:    true,
+		Answer:  map[string]string{},
 		Summary: "Add a redirect. A taken slug gets a numeric suffix, and the answer names the final slug.",
 		Params:  redirectParams,
 		Handler: api.Handler(func(r *http.Request, in redirect.Input) (any, int, error) {
@@ -119,6 +122,7 @@ func Routes(db *sql.DB) []api.Route {
 		Pattern: "/admin/api/pastes",
 		Access:  api.AdminToken,
 		JSON:    true,
+		Answer:  map[string]string{},
 		Summary: "Add a paste. An empty slug gets a random id, and the answer names the final id.",
 		Params:  pasteParams,
 		Handler: api.LimitBody(paste.MaxBytes, api.Handler(func(r *http.Request, in paste.Input) (any, int, error) {
