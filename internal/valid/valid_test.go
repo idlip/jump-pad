@@ -141,7 +141,7 @@ func TestExpiryRefusesNonPositiveDuration(t *testing.T) {
 }
 
 func TestFoldTouchesASCIIOnly(t *testing.T) {
-	if got := Fold("DocsK"); got != "docsK" {
+	if got := Fold("Docs\u212A"); got != "docs\u212A" {
 		t.Fatalf("Fold = %q, want the Kelvin sign kept", got)
 	}
 }
