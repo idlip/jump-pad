@@ -5,6 +5,7 @@
  * nav: one top bar, wordmark and two destinations · signature: the address line, the same line in the form and in the result · states: empty form, refused, made
  * axes: light-and-dark/grotesk-sans/chromatic-cyan · posture: restrained, the accent marks the line you write on and the main action · contrast: checked by sloplint --render · v2.0.0 */
 /* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V4 · weakest: S, a form under a heading is every shortener; the address line itself is the field, so the page shows the link before it exists */
+/* Hallmark · finish-review: subagent · 8 findings · 4 resolved (hidden expiry, second address line, loose h2, button widths) · 2 answered (code keeps its lines; a real short host fits) · 2 to the owner (stock heads, footer API label) */
 /* Hallmark · waive 39b · #address input only, 62px at 1440 · the address line is set at display size, so its height is its type */
 /* Hallmark · waive 49b · #made a only, at 320px · a long link must wrap; a <wbr> breaks it after the host, never inside the name */
 /* Hallmark · reworded "Short links and pastes over plain HTTP" and "New link" to "Give a long link a short name" · the page leads with the task; the HTTP words moved into "Use it from a terminal" */
@@ -347,8 +348,22 @@ textarea {
 #share button {
   flex: 1 1 10rem;
 }
+@media (min-width: 40rem) {
+  #share button {
+    flex: 0 0 auto;
+  }
+}
 #share:not(:has(button:not([hidden]))) {
   display: none;
+}
+/* After a made link, the next form steps back: one address line leads. */
+#share + h2 {
+  margin-top: 3rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--base02);
+}
+#made ~ form #address {
+  font-size: var(--text-lead);
 }
 
 /* A disclosure keeps extras out of the way. modest-ui draws its marker with

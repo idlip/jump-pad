@@ -17,7 +17,7 @@
         >
       </p>
       <details {{ if .Error }}open{{ end }}>
-        <summary>More options</summary>
+        <summary>More options{{ template "expiry-summary" . }}</summary>
         <p>
           <label for="slug">Short name (optional)</label>
           <input

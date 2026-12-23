@@ -40,6 +40,9 @@ func TestLandingServesTheLinkForm(t *testing.T) {
 	if !strings.Contains(body, ">jp.example/<") {
 		t.Fatalf("landing does not start the short link with the host and no scheme:\n%s", body)
 	}
+	if !strings.Contains(body, "More options: lasts 1 week") {
+		t.Fatalf("landing hides how long a new link lasts:\n%s", body)
+	}
 }
 
 func TestLinkFormCreatesThenShowsTheLink(t *testing.T) {
