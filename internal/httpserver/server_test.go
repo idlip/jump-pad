@@ -176,6 +176,24 @@ func TestCreatePasteReportsTheDecodeError(t *testing.T) {
 	}
 }
 
+func TestCreateRoutesAreLimited(t *testing.T) {
+	cfg := config.Defaults()
+	cfg.CreateLimit = 1
+	h := newServer(t, cfg).Routes()
+	postForm(t, h, "/pastes", url.Values{"content": {"one"}})
+	if code := postForm(t, h, "/redirects", url.Values{"slug": {"two"}, "target_url": {"https://example.com"}}).Code; code != http.StatusTooManyRequests {
+		t.Fatalf("second create = %d, want 429", code)
+	}
+
+	cfg.CreateLimit = 0
+	h = newServer(t, cfg).Routes()
+	for range 3 {
+		if code := postForm(t, h, "/pastes", url.Values{"content": {"x"}}).Code; code != http.StatusOK {
+			t.Fatalf("create with the limit off = %d, want 200", code)
+		}
+	}
+}
+
 func TestStaticConfigReportsTokenState(t *testing.T) {
 	body := send(t, newPublicServer(t, ""), "GET", "/static/config.js", "", "").Body.String()
 	if !strings.Contains(body, `"authRequired":false`) || !strings.Contains(body, `"adminEnabled":false`) {

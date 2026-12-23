@@ -34,13 +34,13 @@
         let
           pkgs = import nixpkgs { inherit system; };
 
-          # jump-pad's only dependency is modernc.org/sqlite
+          # Dependencies: modernc.org/sqlite and golang.org/x/time. vendorHash changes with go.mod and go.sum.
           mkRelease = { goos, goarch }:
             pkgs.buildGoModule {
               pname = "jump-pad";
               version = "0.1.0";
               src = ./.;
-              vendorHash = "sha256-5WaCZ29wuU/aP05IBHTM0WhELYrYoerGlIS3QxoXL5o=";
+              vendorHash = "sha256-gm6nBYo7+h0lupWEfUDq29/PC1InriKoDchqQvaOn14=";
               subPackages = [ "cmd/jump-pad" ];
               env = {
                 GOOS = goos;
@@ -60,7 +60,7 @@
             pname = "jump-pad";
             version = "0.1.0";
             src = ./.;
-            vendorHash = "sha256-5WaCZ29wuU/aP05IBHTM0WhELYrYoerGlIS3QxoXL5o=";
+            vendorHash = "sha256-gm6nBYo7+h0lupWEfUDq29/PC1InriKoDchqQvaOn14=";
             subPackages = [ "cmd/jump-pad" ];
 
             meta = {

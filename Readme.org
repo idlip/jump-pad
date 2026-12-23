@@ -80,11 +80,15 @@ Config file is plain =key=value= (see =deploy/jump-pad.conf.example=).
 | =web_dir=         | =-web-dir=         | /(embedded default)/ |
 | =redirect_prefix= | =-redirect-prefix= | /(root, =/=)/          |
 | =paste_prefix=    | =-paste-prefix=    | =/pastes/=           |
+| =create_limit=    | =-create-limit=    | =10= (per minute)    |
+| =trusted_proxies= | =-trusted-proxies= | /(none)/             |
 
 =auth_token=, if set, is required on POST routes as either the =X-Auth-Token= header or a =?token== query
 param.GET routes are always open.=redirect_prefix=/=paste_prefix= must resolve to different values
 (checked at startup) e.g. set =/r/= and =/p/= for short vanity paths, or leave paste_prefix at its
 default and just set =redirect_prefix = /r/=.
+
+=create_limit= caps the creates (=POST /redirects=, =POST /pastes=) of one client a minute; over it the answer is =429= with a =Retry-After= header, and =0= turns the limit off. A client is one IPv4 address, or one IPv6 /64 block. Behind a reverse proxy, list its address in =trusted_proxies= (addresses or CIDR blocks, split by commas); the =X-Forwarded-For= header is read only from those, because anyone can write it. With no trusted proxy, every visitor behind the proxy shares one limit.
 
 The zone of the server comes from the standard =TZ= environment variable (e.g. =TZ=Asia/Kolkata=, or =Environment=TZ=Asia/Kolkata= in the systemd unit). When it is unset, the zone of the system (=/etc/localtime=) applies. Zone data is built into the binary.
 

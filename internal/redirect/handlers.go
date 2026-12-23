@@ -18,6 +18,7 @@ func Routes(db *sql.DB, prefix string) []api.Route {
 		Method:  "POST",
 		Pattern: "/redirects",
 		Access:  api.CreateToken,
+		Limited: true,
 		Summary: "Create a redirect and answer with its final slug as plain text.",
 		Params: []api.Param{
 			{Name: "slug", Required: true, Description: "Wanted short name. A taken name gets a numeric suffix."},

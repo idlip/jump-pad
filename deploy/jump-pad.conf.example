@@ -15,3 +15,11 @@ auth_token = change-me
 # web_dir = /var/lib/jump-pad/web
 # redirect_prefix = /r/
 # paste_prefix = /p/
+
+# create_limit caps the creates of one client a minute (default 10).
+# 0 turns the limit off. Over it, the answer is 429 with Retry-After.
+# create_limit = 10
+
+# Behind a reverse proxy, list its address here, or every visitor shares
+# one limit. X-Forwarded-For is read only from these addresses.
+# trusted_proxies = 127.0.0.1, ::1

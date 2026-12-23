@@ -48,6 +48,7 @@ type Route struct {
 	Method  string
 	Pattern string
 	Access  Access
+	Limited bool // counts toward the create limit of one client
 	Summary string
 	Params  []Param
 	Handler http.HandlerFunc

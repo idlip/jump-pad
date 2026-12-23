@@ -17,6 +17,7 @@ import (
 	"jump-pad/internal/auth"
 	"jump-pad/internal/config"
 	"jump-pad/internal/paste"
+	"jump-pad/internal/ratelimit"
 	"jump-pad/internal/redirect"
 )
 
@@ -34,6 +35,7 @@ type Server struct {
 	cfg            config.Config
 	redirectPrefix string
 	pastePrefix    string
+	limiter        *ratelimit.Limiter // nil when create_limit is 0
 }
 
 // New builds a Server from cfg. An empty AuthToken leaves the create
@@ -44,7 +46,16 @@ func New(db *sql.DB, cfg config.Config) *Server {
 		cfg:            cfg,
 		redirectPrefix: config.NormalizePrefix(cfg.RedirectPrefix),
 		pastePrefix:    config.NormalizePrefix(cfg.PastePrefix),
+		limiter:        newLimiter(cfg),
 	}
+}
+
+// newLimiter returns the create limiter, or nil when the limit is off.
+func newLimiter(cfg config.Config) *ratelimit.Limiter {
+	if cfg.CreateLimit == 0 {
+		return nil
+	}
+	return ratelimit.New(cfg.CreateLimit, cfg.TrustedProxies)
 }
 
 // RouteTable is every route this server serves. The registration below and
@@ -95,8 +106,20 @@ func (s *Server) Routes() http.Handler {
 	return withSecurityHeaders(mux)
 }
 
-// guard wraps one handler with the check that its access level asks for.
+// guard wraps one handler with the create limit when the route counts
+// toward it, and with the check that its access level asks for. The limit
+// runs first, so a wrong token also uses up a try.
 func (s *Server) guard(route api.Route) http.HandlerFunc {
+	handler := s.checkAccess(route)
+	if route.Limited && s.limiter != nil {
+		return s.limiter.Wrap(handler)
+	}
+	return handler
+}
+
+// checkAccess wraps one handler with the check that its access level asks
+// for.
+func (s *Server) checkAccess(route api.Route) http.HandlerFunc {
 	switch route.Access {
 	case api.CreateToken:
 		return auth.RequireToken(s.cfg.AuthToken, route.Handler)

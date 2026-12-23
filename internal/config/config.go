@@ -4,6 +4,8 @@ package config
 import (
 	"errors"
 	"fmt"
+	"net/netip"
+	"strconv"
 	"strings"
 )
 
@@ -14,13 +16,15 @@ const MinAdminTokenLength = 16
 // Config holds the runtime settings, layered defaults, then file, then
 // flags.
 type Config struct {
-	Addr           string // e.g. ":8080"
-	DBPath         string // sqlite file path
-	AuthToken      string // secret for the create routes; empty means open
-	AdminToken     string // secret for the admin routes; empty removes them
-	WebDir         string // on-disk frontend override; empty uses the embedded copy
-	RedirectPrefix string // path before a redirect slug, e.g. "/r/"; empty means the root
-	PastePrefix    string // path before a raw paste id, e.g. "/p/"; empty means "/pastes/"
+	Addr           string         // e.g. ":8080"
+	DBPath         string         // sqlite file path
+	AuthToken      string         // secret for the create routes; empty means open
+	AdminToken     string         // secret for the admin routes; empty removes them
+	WebDir         string         // on-disk frontend override; empty uses the embedded copy
+	RedirectPrefix string         // path before a redirect slug, e.g. "/r/"; empty means the root
+	PastePrefix    string         // path before a raw paste id, e.g. "/p/"; empty means "/pastes/"
+	CreateLimit    int            // creates a minute for one client; 0 turns the limit off
+	TrustedProxies []netip.Prefix // proxies whose X-Forwarded-For header is believed
 }
 
 // Defaults returns the built-in settings, before any file or flag.
@@ -29,6 +33,7 @@ func Defaults() Config {
 		Addr:        ":8080",
 		DBPath:      "jumppad.db",
 		PastePrefix: "/pastes/",
+		CreateLimit: 10,
 	}
 }
 
@@ -52,6 +57,9 @@ func NormalizePrefix(prefix string) string {
 func (c Config) Validate() error {
 	if NormalizePrefix(c.RedirectPrefix) == NormalizePrefix(c.PastePrefix) {
 		return fmt.Errorf("redirect_prefix and paste_prefix must differ, and both resolve to %q", NormalizePrefix(c.RedirectPrefix))
+	}
+	if c.CreateLimit < 0 {
+		return fmt.Errorf("create_limit must be 0 (off) or more, and is %d", c.CreateLimit)
 	}
 	if c.AdminToken == "" {
 		return nil
@@ -80,25 +88,65 @@ func (c Config) WithFile(data string) (Config, error) {
 		}
 		key, value = strings.TrimSpace(key), strings.TrimSpace(value)
 
-		switch key {
-		case "addr":
-			c.Addr = value
-		case "db_path":
-			c.DBPath = value
-		case "auth_token":
-			c.AuthToken = value
-		case "admin_token":
-			c.AdminToken = value
-		case "web_dir":
-			c.WebDir = value
-		case "redirect_prefix":
-			c.RedirectPrefix = value
-		case "paste_prefix":
-			c.PastePrefix = value
-		default:
-			return c, fmt.Errorf("line %d has an unknown key %q", number+1, key)
+		if err := c.Set(key, value); err != nil {
+			return c, fmt.Errorf("line %d: %w", number+1, err)
 		}
 	}
 
 	return c, nil
+}
+
+// Set applies one key. The file parser and the command line flags both
+// call it, so a value parses the same way from either.
+func (c *Config) Set(key, value string) error {
+	switch key {
+	case "addr":
+		c.Addr = value
+	case "db_path":
+		c.DBPath = value
+	case "auth_token":
+		c.AuthToken = value
+	case "admin_token":
+		c.AdminToken = value
+	case "web_dir":
+		c.WebDir = value
+	case "redirect_prefix":
+		c.RedirectPrefix = value
+	case "paste_prefix":
+		c.PastePrefix = value
+	case "create_limit":
+		limit, err := strconv.Atoi(value)
+		if err != nil {
+			return fmt.Errorf("create_limit %q is not a whole number", value)
+		}
+		c.CreateLimit = limit
+	case "trusted_proxies":
+		proxies, err := parseProxies(value)
+		if err != nil {
+			return err
+		}
+		c.TrustedProxies = proxies
+	default:
+		return fmt.Errorf("unknown key %q", key)
+	}
+	return nil
+}
+
+// parseProxies reads a list of addresses or CIDR blocks, split by commas
+// or spaces. A bare address becomes a block of one address.
+func parseProxies(list string) ([]netip.Prefix, error) {
+	var proxies []netip.Prefix
+	for _, entry := range strings.FieldsFunc(list, func(r rune) bool { return r == ',' || r == ' ' }) {
+		if prefix, err := netip.ParsePrefix(entry); err == nil {
+			proxies = append(proxies, prefix.Masked())
+			continue
+		}
+		addr, err := netip.ParseAddr(entry)
+		if err != nil {
+			return nil, fmt.Errorf("trusted_proxies entry %q is not an address or a CIDR block", entry)
+		}
+		addr = addr.Unmap()
+		proxies = append(proxies, netip.PrefixFrom(addr, addr.BitLen()))
+	}
+	return proxies, nil
 }

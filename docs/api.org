@@ -60,6 +60,8 @@ These routes need the create token when ~auth_token~ is set. The token arrives i
 
 Create a redirect and answer with its final slug as plain text.
 
+Counts toward the create limit: ~create_limit~ requests a minute for one client. Over it, the answer is 429 with a ~Retry-After~ header.
+
 | Field | Required | Meaning |
 |-------+----------+---------|
 | ~slug~ | yes | Wanted short name. A taken name gets a numeric suffix. |
@@ -70,6 +72,8 @@ Create a redirect and answer with its final slug as plain text.
 ** ~POST /pastes~
 
 Store a paste and answer with its final id as plain text.
+
+Counts toward the create limit: ~create_limit~ requests a minute for one client. Over it, the answer is 429 with a ~Retry-After~ header.
 
 | Field | Required | Meaning |
 |-------+----------+---------|

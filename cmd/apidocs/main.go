@@ -66,6 +66,9 @@ func render(routes []api.Route) string {
 func renderRoute(route api.Route) string {
 	var block strings.Builder
 	block.WriteString(fmt.Sprintf("\n** ~%s %s~\n\n%s\n", route.Method, route.Pattern, route.Summary))
+	if route.Limited {
+		block.WriteString("\nCounts toward the create limit: ~create_limit~ requests a minute for one client. Over it, the answer is 429 with a ~Retry-After~ header.\n")
+	}
 	if len(route.Params) == 0 {
 		return block.String()
 	}

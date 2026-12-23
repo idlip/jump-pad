@@ -5,6 +5,7 @@ import (
 	"context"
 	"database/sql"
 	"flag"
+	"fmt"
 	"log"
 	"net/http"
 	"os"
@@ -21,13 +22,17 @@ import (
 )
 
 func main() {
-	addr := flag.String("addr", "", "listen address, e.g. :8080")
-	dbPath := flag.String("db", "", "sqlite file path")
-	token := flag.String("token", "", "secret required on the create routes")
-	adminToken := flag.String("admin-token", "", "secret required on the admin routes; empty removes them")
-	webDir := flag.String("web-dir", "", "on-disk frontend override dir")
-	redirectPrefix := flag.String("redirect-prefix", "", `path prefix before a redirect slug, e.g. "/r/"`)
-	pastePrefix := flag.String("paste-prefix", "", `path prefix before a raw paste id, e.g. "/p/"`)
+	flags := map[string]*string{
+		"addr":            flag.String("addr", "", "listen address, e.g. :8080"),
+		"db_path":         flag.String("db", "", "sqlite file path"),
+		"auth_token":      flag.String("token", "", "secret required on the create routes"),
+		"admin_token":     flag.String("admin-token", "", "secret required on the admin routes; empty removes them"),
+		"web_dir":         flag.String("web-dir", "", "on-disk frontend override dir"),
+		"redirect_prefix": flag.String("redirect-prefix", "", `path prefix before a redirect slug, e.g. "/r/"`),
+		"paste_prefix":    flag.String("paste-prefix", "", `path prefix before a raw paste id, e.g. "/p/"`),
+		"create_limit":    flag.String("create-limit", "", "creates a minute for one client; 0 turns the limit off"),
+		"trusted_proxies": flag.String("trusted-proxies", "", "proxy addresses or CIDR blocks whose X-Forwarded-For is believed"),
+	}
 	configPath := flag.String("config", "", "path to a key=value config file")
 	flag.Parse()
 
@@ -35,15 +40,9 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	cfg = applyFlags(cfg, flagValues{
-		addr:           *addr,
-		dbPath:         *dbPath,
-		token:          *token,
-		adminToken:     *adminToken,
-		webDir:         *webDir,
-		redirectPrefix: *redirectPrefix,
-		pastePrefix:    *pastePrefix,
-	})
+	if err := applyFlags(&cfg, flags); err != nil {
+		log.Fatal(err)
+	}
 	if err := cfg.Validate(); err != nil {
 		log.Fatal(err)
 	}
@@ -115,32 +114,18 @@ func loadConfig(path string) (config.Config, error) {
 	return cfg.WithFile(string(data))
 }
 
-// flagValues carries the command line values, so applyFlags keeps one
-// parameter instead of a long list.
-type flagValues struct {
-	addr, dbPath, token, adminToken, webDir, redirectPrefix, pastePrefix string
-}
-
-// applyFlags overrides cfg with every non-empty flag. A flag wins over the
-// file.
-func applyFlags(cfg config.Config, flags flagValues) config.Config {
-	for _, pair := range []struct {
-		value  string
-		target *string
-	}{
-		{flags.addr, &cfg.Addr},
-		{flags.dbPath, &cfg.DBPath},
-		{flags.token, &cfg.AuthToken},
-		{flags.adminToken, &cfg.AdminToken},
-		{flags.webDir, &cfg.WebDir},
-		{flags.redirectPrefix, &cfg.RedirectPrefix},
-		{flags.pastePrefix, &cfg.PastePrefix},
-	} {
-		if pair.value != "" {
-			*pair.target = pair.value
+// applyFlags sets every non-empty flag on cfg through the same parser as the
+// file, so a flag wins over the file.
+func applyFlags(cfg *config.Config, flags map[string]*string) error {
+	for key, value := range flags {
+		if *value == "" {
+			continue
+		}
+		if err := cfg.Set(key, *value); err != nil {
+			return fmt.Errorf("flag for %s: %w", key, err)
 		}
 	}
-	return cfg
+	return nil
 }
 
 // openDB opens the database file and runs the migration of every feature.

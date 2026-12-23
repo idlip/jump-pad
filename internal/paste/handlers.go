@@ -18,6 +18,7 @@ func Routes(db *sql.DB, prefix string) []api.Route {
 		Method:  "POST",
 		Pattern: "/pastes",
 		Access:  api.CreateToken,
+		Limited: true,
 		Summary: "Store a paste and answer with its final id as plain text.",
 		Params: []api.Param{
 			{Name: "content", Required: true, Description: "The text to store. The cap is 500 KB."},
