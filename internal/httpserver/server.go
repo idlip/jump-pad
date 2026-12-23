@@ -1,12 +1,11 @@
 // Package httpserver assembles the route table of every feature, registers
-// it, and serves the single page frontend. It is the only package that
-// knows about more than one feature.
+// it, and renders the pages from the templates in web/. It is the only
+// package that knows about more than one feature.
 package httpserver
 
 import (
 	"database/sql"
 	"embed"
-	"encoding/json"
 	"fmt"
 	"io/fs"
 	"net/http"
@@ -97,13 +96,6 @@ func (s *Server) RouteTable() []api.Route {
 		},
 		{
 			Method:  "GET",
-			Pattern: "/static/config.js",
-			Access:  api.Public,
-			Summary: "Answer with the resolved prefixes and the auth state as JavaScript, for the frontend.",
-			Handler: s.staticConfig,
-		},
-		{
-			Method:  "GET",
 			Pattern: "/static/",
 			Access:  api.Public,
 			Summary: "Serve the stylesheet, the scripts, and the vendored files.",
@@ -190,11 +182,6 @@ func withNoStore(h http.HandlerFunc) http.HandlerFunc {
 	}
 }
 
-// pageRoute describes one route that serves the single page shell.
-func (s *Server) pageRoute(pattern, summary string) api.Route {
-	return api.Route{Method: "GET", Pattern: pattern, Access: api.Public, Summary: summary, Handler: s.page}
-}
-
 // frontend returns the on-disk override when one is configured, and the
 // embedded default otherwise. It resolves per request, so an override
 // takes effect without a restart.
@@ -216,17 +203,6 @@ func (s *Server) rootPage(w http.ResponseWriter, r *http.Request) {
 	s.landing(w, r)
 }
 
-// page serves index.html. The client side script picks the section from
-// the path.
-func (s *Server) page(w http.ResponseWriter, r *http.Request) {
-	files, err := s.frontend()
-	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
-	}
-	http.ServeFileFS(w, r, files, "index.html")
-}
-
 // static serves everything under static/.
 func (s *Server) static(w http.ResponseWriter, r *http.Request) {
 	files, err := s.frontend()
@@ -246,18 +222,4 @@ func (s *Server) static(w http.ResponseWriter, r *http.Request) {
 // request, so the admin routes appear only when they exist.
 func (s *Server) openAPI(w http.ResponseWriter, r *http.Request) {
 	api.WriteJSON(w, http.StatusOK, openapi.Document(s.RouteTable(), s.base, s.cfg.AuthToken != ""))
-}
-
-// staticConfig tells the frontend the resolved prefixes and which tokens
-// the server asks for, so the page builds correct links and hides the
-// fields that have nothing to fill.
-func (s *Server) staticConfig(w http.ResponseWriter, r *http.Request) {
-	settings, _ := json.Marshal(map[string]any{
-		"redirectPrefix": s.redirectPrefix,
-		"pastePrefix":    s.pastePrefix,
-		"authRequired":   s.cfg.AuthToken != "",
-		"adminEnabled":   s.cfg.AdminToken != "",
-	})
-	w.Header().Set("Content-Type", "application/javascript; charset=utf-8")
-	fmt.Fprintf(w, "window.JUMPPAD_CONFIG = %s;\n", settings)
 }

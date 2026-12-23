@@ -216,18 +216,6 @@ func TestCreateRoutesAreLimited(t *testing.T) {
 	}
 }
 
-func TestStaticConfigReportsTokenState(t *testing.T) {
-	body := send(t, newPublicServer(t, ""), "GET", "/static/config.js", "", "").Body.String()
-	if !strings.Contains(body, `"authRequired":false`) || !strings.Contains(body, `"adminEnabled":false`) {
-		t.Fatalf("config.js with no token = %q", body)
-	}
-
-	body = send(t, newAdminServer(t), "GET", "/static/config.js", "", "").Body.String()
-	if !strings.Contains(body, `"adminEnabled":true`) {
-		t.Fatalf("config.js with an admin token = %q", body)
-	}
-}
-
 func TestConfigurablePrefixes(t *testing.T) {
 	cfg := config.Config{RedirectPrefix: "/r/", PastePrefix: "/p/"}
 	h := newServer(t, cfg).Routes()

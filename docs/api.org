@@ -26,10 +26,6 @@ Answer with the OpenAPI 3.1 document of this server, built from this route table
 
 Answers JSON. An error is ~{"error": "..."}~. A token arrives in the ~X-Auth-Token~ header only.
 
-** ~GET /static/config.js~
-
-Answer with the resolved prefixes and the auth state as JavaScript, for the frontend.
-
 ** ~GET /static/~
 
 Serve the stylesheet, the scripts, and the vendored files.
