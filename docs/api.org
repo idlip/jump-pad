@@ -20,10 +20,6 @@ Serve the read page of a paste: 200 with the text, 404, or 410 once it expires.
 |-------+----------+---------|
 | ~id~ | yes | The paste id in the path. |
 
-** ~GET /admin~
-
-Serve the admin page. The page itself is public, and its API needs the admin token.
-
 ** ~GET /api/v1/openapi.json~
 
 Answer with the OpenAPI 3.1 document of this server, built from this route table.
@@ -81,6 +77,14 @@ Answers JSON. An error is ~{"error": "..."}~. A token arrives in the ~X-Auth-Tok
 | Field | Required | Meaning |
 |-------+----------+---------|
 | ~id~ | yes | The paste id in the path. |
+
+** ~GET /admin~
+
+Serve the admin page: the login form, or with a session the tables of every link and paste.
+
+** ~POST /admin/logout~
+
+End the admin session, then answer 303 to the admin page.
 
 * Create token
 
@@ -178,6 +182,14 @@ Answers JSON. An error is ~{"error": "..."}~. A token arrives in the ~X-Auth-Tok
 * Admin token
 
 These routes exist only when ~admin_token~ is set, and they need that token in the ~X-Auth-Token~ header. A query parameter is not accepted, because a token in a URL reaches logs and history.
+
+** ~POST /admin/login~
+
+Start an admin session from the admin token, then answer 303 to the admin page.
+
+| Field | Required | Meaning |
+|-------+----------+---------|
+| ~token~ | yes | The admin token, as a form field and never in a URL. |
 
 ** ~GET /admin/api/items~
 

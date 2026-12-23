@@ -408,3 +408,50 @@ main > pre code {
 .hljs-strong {
   font-weight: 600;
 }
+
+/* The admin tables: rows on rules, dense, and wide enough to scroll. */
+main > table {
+  display: block;
+  overflow-x: auto;
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+}
+th,
+td {
+  padding: 0.5rem 1rem 0.5rem 0;
+  border: 0;
+  border-bottom: 1px solid var(--base02);
+  text-align: left;
+  vertical-align: top;
+}
+th {
+  border-bottom-color: var(--base03);
+  color: var(--base04);
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: normal;
+  white-space: nowrap;
+}
+td {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+td:first-child {
+  font-family: var(--font-mono);
+}
+td:has(> a[rel="noreferrer"]) {
+  min-width: 16rem;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+a[aria-current] {
+  color: var(--base05);
+  font-weight: 600;
+  text-decoration: none;
+}
+form[action="/admin/logout"] button[type="submit"] {
+  border-color: var(--base03);
+  background: none;
+  color: var(--base05);
+}

@@ -67,7 +67,7 @@ var (
 	ErrInvalid      = errors.New("invalid input")
 	ErrTooLarge     = errors.New("body is too large")
 	ErrTooMany      = errors.New("too many requests")
-	ErrUnauthorized = errors.New("the create token is missing or wrong")
+	ErrUnauthorized = errors.New("the token is missing or wrong")
 	ErrCrossOrigin  = errors.New("a form from another site cannot post here")
 )
 

@@ -51,10 +51,15 @@ func newPublicServer(t *testing.T, token string) http.Handler {
 // newAdminServer returns a server with the admin routes registered.
 func newAdminServer(t *testing.T) http.Handler {
 	t.Helper()
+	return newServer(t, adminConfig()).Routes()
+}
+
+// adminConfig is the configuration of an admin test server.
+func adminConfig() config.Config {
 	cfg := config.Defaults()
 	cfg.BaseURL = testBase
 	cfg.AdminToken = adminToken
-	return newServer(t, cfg).Routes()
+	return cfg
 }
 
 // linkPath reads the link a create answered with, and returns its path, so
@@ -269,8 +274,8 @@ func TestAdminRoutesDoNotExistWithoutAToken(t *testing.T) {
 	if code := send(t, h, "GET", "/admin/api/items", "", "").Code; code != http.StatusNotFound {
 		t.Fatalf("admin list with no admin_token = %d, want 404", code)
 	}
-	if code := send(t, h, "GET", "/admin", "", "").Code; code != http.StatusOK {
-		t.Fatalf("the admin page itself = %d, want 200", code)
+	if code := send(t, h, "GET", "/admin", "", "").Code; code != http.StatusNotFound {
+		t.Fatalf("the admin page with no admin_token = %d, want 404", code)
 	}
 }
 

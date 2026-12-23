@@ -21,6 +21,7 @@ import (
 	"jump-pad/internal/paste"
 	"jump-pad/internal/ratelimit"
 	"jump-pad/internal/redirect"
+	"jump-pad/internal/session"
 )
 
 //go:embed web
@@ -39,6 +40,8 @@ type Server struct {
 	redirectPrefix string
 	pastePrefix    string
 	limiter        *ratelimit.Limiter // nil when create_limit is 0
+	loginLimiter   *ratelimit.Limiter // admin logins, always on
+	sessions       *session.Store
 }
 
 // New builds a Server from cfg. An empty AuthToken leaves the create
@@ -51,6 +54,8 @@ func New(db *sql.DB, cfg config.Config) *Server {
 		redirectPrefix: config.NormalizePrefix(cfg.RedirectPrefix),
 		pastePrefix:    config.NormalizePrefix(cfg.PastePrefix),
 		limiter:        newLimiter(cfg),
+		loginLimiter:   ratelimit.New(loginsPerMinute, cfg.TrustedProxies),
+		sessions:       session.New(sessionLifetime, maxSessions),
 	}
 }
 
@@ -82,7 +87,6 @@ func (s *Server) RouteTable() []api.Route {
 			Params:  []api.Param{{Name: "id", Required: true, Description: "The paste id in the path."}},
 			Handler: s.viewPastePage,
 		},
-		s.pageRoute("/admin", "Serve the admin page. The page itself is public, and its API needs the admin token."),
 		{
 			Method:  "GET",
 			Pattern: "/api/v1/openapi.json",
@@ -111,6 +115,7 @@ func (s *Server) RouteTable() []api.Route {
 	routes = append(routes, redirect.Routes(s.db, s.redirectPrefix, s.base)...)
 	routes = append(routes, paste.Routes(s.db, s.pastePrefix, s.base)...)
 	if s.cfg.AdminToken != "" {
+		routes = append(routes, s.adminRoutes()...)
 		routes = append(routes, admin.Routes(s.db)...)
 	}
 	return routes

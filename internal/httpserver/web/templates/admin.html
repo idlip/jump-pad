@@ -1,0 +1,50 @@
+{{define "admin"}}{{template "top" .}}
+<main>
+  <h1>Admin</h1>
+  {{if not .SignedIn}} {{template "refusal" .}}
+  <form method="post" action="/admin/login">
+    <p>
+      <label for="token">Admin token</label>
+      <input id="token" name="token" type="password" autocomplete="current-password" required />
+    </p>
+    <button type="submit">Log in</button>
+  </form>
+  {{else}}
+  <p>
+    Sort by
+    <a href="?sort=created{{if .ShowExpired}}&expired=1{{end}}" {{if eq .Sort "created"}}aria-current="true"{{end}}>newest</a>,
+    <a href="?sort=name{{if .ShowExpired}}&expired=1{{end}}" {{if eq .Sort "name"}}aria-current="true"{{end}}>name</a>, or
+    <a href="?sort=expires{{if .ShowExpired}}&expired=1{{end}}" {{if eq .Sort "expires"}}aria-current="true"{{end}}>expiry</a>.
+    {{if .ShowExpired}}<a href="?sort={{.Sort}}">Hide expired rows</a>.{{else if .Hidden}}{{.Hidden}} expired rows hidden: <a href="?sort={{.Sort}}&expired=1">show them</a>.{{end}}
+  </p>
+
+  <h2>Links</h2>
+  {{if .Redirects}}
+  <table>
+    <thead><tr><th scope="col">Slug</th><th scope="col">Target</th><th scope="col">Created</th><th scope="col">Expires</th><th scope="col">Status</th></tr></thead>
+    <tbody>
+      {{range .Redirects}}<tr><td><a href="{{.URL}}">{{.Slug}}</a></td><td><a href="{{.TargetURL}}" rel="noreferrer">{{.TargetURL}}</a></td><td>{{.Created}}</td><td>{{.Expires}}</td><td><data value="{{.Status}}">{{.Status}}</data></td></tr>
+      {{end}}
+    </tbody>
+  </table>
+  {{else}}
+  <p>No live links. <a href="/new-redirect">Make one</a>.</p>
+  {{end}}
+
+  <h2>Pastes</h2>
+  {{if .Pastes}}
+  <table>
+    <thead><tr><th scope="col">Id</th><th scope="col">Language</th><th scope="col">Created</th><th scope="col">Expires</th><th scope="col">Status</th></tr></thead>
+    <tbody>
+      {{range .Pastes}}<tr><td><a href="{{.URL}}">{{.ID}}</a></td><td>{{or .Language "plaintext"}}</td><td>{{.Created}}</td><td>{{.Expires}}</td><td><data value="{{.Status}}">{{.Status}}</data></td></tr>
+      {{end}}
+    </tbody>
+  </table>
+  {{else}}
+  <p>No live pastes. <a href="/new-paste">Make one</a>.</p>
+  {{end}}
+
+  <form method="post" action="/admin/logout"><button type="submit">Log out</button></form>
+  {{end}}
+</main>
+{{template "bottom" .}}{{end}}
