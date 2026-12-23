@@ -144,3 +144,18 @@ func TestAdminAddsAndRemovesOnlyWithASession(t *testing.T) {
 		t.Fatal("the remove with a session kept the row")
 	}
 }
+
+func TestAdminTableDoesNotLinkALimitedRow(t *testing.T) {
+	server := newServer(t, adminConfig())
+	h := server.Routes()
+	send(t, h, "POST", "/api/v1/pastes", `{"slug":"secret","content":"only once","max_visits":1}`, "")
+	send(t, h, "POST", "/api/v1/pastes", `{"slug":"open","content":"anyone"}`, "")
+
+	body := withCookie(t, h, "/admin", logIn(t, h)).Body.String()
+	if strings.Contains(body, `href="/view/secret"`) || !strings.Contains(body, `href="/view/open"`) {
+		t.Fatalf("the admin table links a limited row, or not an open one:\n%s", body)
+	}
+	if one, _ := paste.Get(server.db, "secret"); one.Visits != 0 {
+		t.Fatalf("showing the admin table counted %d visits", one.Visits)
+	}
+}
