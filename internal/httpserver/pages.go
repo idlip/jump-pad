@@ -24,6 +24,20 @@ type pageData struct {
 	PastePrefix    string
 	TokenRequired  bool
 	AdminEnabled   bool
+	Highlight      bool // loads highlight.js, on the read page only
+}
+
+// viewPage is what the read page of a paste reads: the paste, or the
+// status that took its place.
+type viewPage struct {
+	pageData
+	Paste      paste.Paste
+	ID         string
+	RawURL     string
+	Created    bool
+	Status     int
+	StatusText string
+	Error      string
 }
 
 // formPage is what a create form reads: the values sent, the error of the
@@ -153,6 +167,29 @@ func (s *Server) createPastePage(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	s.render(w, api.StatusFor(err), "new-paste", s.formPage("New paste", r.PostForm, err))
+}
+
+// viewPastePage serves the read page of a paste. An expired paste answers
+// 410 and a missing one 404, as a page, and neither shows any content.
+func (s *Server) viewPastePage(w http.ResponseWriter, r *http.Request) {
+	one, err := paste.Lookup(s.db, r.PathValue("id"), time.Now())
+	page := viewPage{
+		pageData: s.pageData("Paste "+r.PathValue("id")+", jump-pad", "A paste on jump-pad, also readable as raw text with curl."),
+		Paste:    one,
+		ID:       r.PathValue("id"),
+		RawURL:   s.base + s.pastePrefix + url.PathEscape(r.PathValue("id")),
+		Created:  r.URL.Query().Has("created"),
+		Status:   api.StatusFor(err),
+	}
+	page.StatusText = http.StatusText(page.Status)
+	if err != nil {
+		page.Error = err.Error()
+	} else {
+		page.ID = one.ID
+		page.RawURL = s.base + s.pastePrefix + url.PathEscape(one.ID)
+		page.Highlight = true
+	}
+	s.render(w, page.Status, "view", page)
 }
 
 // readForm decodes a form post and checks its create token. The token is a

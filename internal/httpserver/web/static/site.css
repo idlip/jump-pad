@@ -342,3 +342,69 @@ body > footer a {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* A paste is the body of the answer. */
+main > pre {
+  padding: 1rem 1.25rem;
+  overflow-x: auto;
+  white-space: pre;
+  background: var(--base01);
+  font-family: var(--font-mono);
+  font-size: 0.9375rem;
+  line-height: 1.55;
+  tab-size: 4;
+}
+main > pre code {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--base05);
+}
+
+/* highlight.js names its tokens with classes. Each one takes the base16
+   slot that the base16 styling guide gives it. */
+.hljs-comment,
+.hljs-quote {
+  color: var(--base03);
+}
+.hljs-keyword,
+.hljs-selector-tag,
+.hljs-built_in {
+  color: var(--base0E);
+}
+.hljs-string,
+.hljs-addition,
+.hljs-attr-value {
+  color: var(--base0B);
+}
+.hljs-number,
+.hljs-literal,
+.hljs-symbol,
+.hljs-bullet {
+  color: var(--base09);
+}
+.hljs-title,
+.hljs-section {
+  color: var(--base0D);
+}
+.hljs-type,
+.hljs-title.class_ {
+  color: var(--base0A);
+}
+.hljs-tag,
+.hljs-name,
+.hljs-attr,
+.hljs-deletion {
+  color: var(--base08);
+}
+.hljs-regexp,
+.hljs-link {
+  color: var(--base0C);
+}
+.hljs-meta {
+  color: var(--base0F);
+}
+.hljs-strong {
+  font-weight: 600;
+}

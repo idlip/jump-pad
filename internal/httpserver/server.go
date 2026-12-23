@@ -73,7 +73,15 @@ func (s *Server) RouteTable() []api.Route {
 			Summary: "Serve the landing page. A path that no other route claims gets 404 here.",
 			Handler: s.rootPage,
 		},
-		s.pageRoute(paste.ViewPrefix+"{id}", "Serve the highlighted read page for a paste."),
+		{
+			Method:  "GET",
+			Pattern: paste.ViewPrefix + "{id}",
+			Access:  api.Public,
+			Page:    true,
+			Summary: "Serve the read page of a paste: 200 with the text, 404, or 410 once it expires.",
+			Params:  []api.Param{{Name: "id", Required: true, Description: "The paste id in the path."}},
+			Handler: s.viewPastePage,
+		},
 		s.pageRoute("/admin", "Serve the admin page. The page itself is public, and its API needs the admin token."),
 		{
 			Method:  "GET",

@@ -14,7 +14,11 @@ Serve the landing page. A path that no other route claims gets 404 here.
 
 ** ~GET /view/{id}~
 
-Serve the highlighted read page for a paste.
+Serve the read page of a paste: 200 with the text, 404, or 410 once it expires.
+
+| Field | Required | Meaning |
+|-------+----------+---------|
+| ~id~ | yes | The paste id in the path. |
 
 ** ~GET /admin~
 
