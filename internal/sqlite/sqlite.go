@@ -19,12 +19,17 @@ import (
 // maxCollisionSuffix is the last candidate: slug, slug-2, up to slug-20.
 const maxCollisionSuffix = 20
 
-// Open opens the database file in WAL mode. The path ":memory:" opens a
-// private database for a test.
+// busyTimeout is how long a write waits for the lock of another write,
+// in milliseconds. Without it a second writer fails at once with
+// "database is locked".
+const busyTimeout = 5000
+
+// Open opens the database file in WAL mode, with a busy timeout. The path
+// ":memory:" opens a private database for a test.
 func Open(path string) (*sql.DB, error) {
 	dsn := path
 	if path != ":memory:" {
-		dsn = path + "?_pragma=journal_mode(WAL)"
+		dsn = fmt.Sprintf("%s?_pragma=journal_mode(WAL)&_pragma=busy_timeout(%d)", path, busyTimeout)
 	}
 	return sql.Open("sqlite", dsn)
 }

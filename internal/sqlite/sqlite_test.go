@@ -1,9 +1,12 @@
 package sqlite
 
 import (
+	"context"
 	"database/sql"
 	"errors"
+	"path/filepath"
 	"testing"
+	"time"
 
 	"jump-pad/internal/api"
 )
@@ -77,6 +80,40 @@ func TestQueryRows(t *testing.T) {
 	}
 	if len(ids) != 2 || ids[0] != "a" || ids[1] != "b" {
 		t.Fatalf("QueryRows = %v, want [a b]", ids)
+	}
+}
+
+func TestWriteWaitsForLock(t *testing.T) {
+	db, err := Open(filepath.Join(t.TempDir(), "test.db"))
+	if err != nil {
+		t.Fatalf("open: %v", err)
+	}
+	t.Cleanup(func() { db.Close() })
+	if _, err := db.Exec("CREATE TABLE items (id TEXT PRIMARY KEY)"); err != nil {
+		t.Fatalf("create table: %v", err)
+	}
+
+	holder, err := db.Conn(context.Background())
+	if err != nil {
+		t.Fatalf("conn: %v", err)
+	}
+	defer holder.Close()
+	if _, err := holder.ExecContext(context.Background(), "BEGIN IMMEDIATE"); err != nil {
+		t.Fatalf("take the write lock: %v", err)
+	}
+
+	done := make(chan error)
+	go func() {
+		_, err := db.Exec("INSERT INTO items (id) VALUES ('a')")
+		done <- err
+	}()
+	time.Sleep(100 * time.Millisecond)
+	if _, err := holder.ExecContext(context.Background(), "COMMIT"); err != nil {
+		t.Fatalf("release the write lock: %v", err)
+	}
+
+	if err := <-done; err != nil {
+		t.Fatalf("second write = %v, want it to wait for the lock", err)
 	}
 }
 
