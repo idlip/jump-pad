@@ -93,6 +93,15 @@ func TestExpiry(t *testing.T) {
 	}
 }
 
+func TestExpiryRefusesNonPositiveDuration(t *testing.T) {
+	now := time.Now()
+	for _, choice := range []string{"-1h", "0s"} {
+		if at, err := Expiry(choice, now); !errors.Is(err, api.ErrInvalid) {
+			t.Fatalf("Expiry(%q) = %v, %v, want api.ErrInvalid", choice, at, err)
+		}
+	}
+}
+
 func TestFoldTouchesASCIIOnly(t *testing.T) {
 	if got := Fold("DocsK"); got != "docsK" {
 		t.Fatalf("Fold = %q, want the Kelvin sign kept", got)

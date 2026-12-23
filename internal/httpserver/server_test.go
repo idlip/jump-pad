@@ -2,11 +2,13 @@ package httpserver
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"strings"
 	"testing"
+	"time"
 
 	"jump-pad/internal/admin"
 	"jump-pad/internal/api"
@@ -51,6 +53,16 @@ func newAdminServer(t *testing.T) http.Handler {
 	cfg := config.Defaults()
 	cfg.AdminToken = adminToken
 	return newServer(t, cfg).Routes()
+}
+
+// expire moves the expiry of one row an hour into the past. The API refuses
+// an expiry in the past, so a test makes an expired row this way.
+func expire(t *testing.T, s *Server, table, key, name string) {
+	t.Helper()
+	query := fmt.Sprintf("UPDATE %s SET expires_at = ? WHERE %s = ?", table, key)
+	if _, err := s.db.Exec(query, time.Now().Add(-time.Hour).Unix(), name); err != nil {
+		t.Fatalf("expire %s %s: %v", table, name, err)
+	}
 }
 
 func postForm(t *testing.T, h http.Handler, path string, form url.Values) *httptest.ResponseRecorder {
@@ -118,8 +130,10 @@ func TestNamesIgnoreCase(t *testing.T) {
 }
 
 func TestRedirectExpired(t *testing.T) {
-	h := newPublicServer(t, "")
-	postForm(t, h, "/redirects", url.Values{"slug": {"gone"}, "target_url": {"https://example.com"}, "expiry": {"-1h"}})
+	server := newServer(t, config.Defaults())
+	h := server.Routes()
+	postForm(t, h, "/redirects", url.Values{"slug": {"gone"}, "target_url": {"https://example.com"}, "expiry": {"1h"}})
+	expire(t, server, "redirects", "slug", "gone")
 
 	recorder := httptest.NewRecorder()
 	h.ServeHTTP(recorder, httptest.NewRequest("GET", "/gone", nil))
@@ -281,11 +295,15 @@ func TestAdminRenameToATakenSlug(t *testing.T) {
 }
 
 func TestAdminReadsAndEditsAnExpiredPaste(t *testing.T) {
-	h := newAdminServer(t)
-	added := send(t, h, "POST", "/admin/api/pastes", `{"slug":"stale","content":"old text","expiry":"-1h"}`, adminToken)
+	cfg := config.Defaults()
+	cfg.AdminToken = adminToken
+	server := newServer(t, cfg)
+	h := server.Routes()
+	added := send(t, h, "POST", "/admin/api/pastes", `{"slug":"stale","content":"old text","expiry":"1h"}`, adminToken)
 	if added.Code != http.StatusCreated {
 		t.Fatalf("add = %d %q", added.Code, added.Body.String())
 	}
+	expire(t, server, "pastes", "id", "stale")
 
 	// The public route refuses an expired paste.
 	if code := send(t, h, "GET", "/pastes/stale", "", "").Code; code != http.StatusGone {

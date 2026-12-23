@@ -80,12 +80,12 @@ func TestGetReturnsExpiredRowAndListOmitsContent(t *testing.T) {
 	db := openTest(t)
 	now := time.Now()
 
-	id, err := Create(db, Input{Content: "stale", Expiry: "-1h"}, now)
+	id, err := Create(db, Input{Content: "stale", Expiry: "1h"}, now)
 	if err != nil {
 		t.Fatalf("Create: %v", err)
 	}
 
-	if _, _, err := Lookup(db, id, now); !errors.Is(err, api.ErrExpired) {
+	if _, _, err := Lookup(db, id, now.Add(2*time.Hour)); !errors.Is(err, api.ErrExpired) {
 		t.Fatalf("Lookup = %v, want api.ErrExpired", err)
 	}
 	one, err := Get(db, id)

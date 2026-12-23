@@ -60,11 +60,11 @@ func TestGetReturnsExpiredRowAndLookupRefusesIt(t *testing.T) {
 	db := openTest(t)
 	now := time.Now()
 
-	if _, err := Create(db, Input{Slug: "gone", TargetURL: "https://example.com", Expiry: "-1h"}, now); err != nil {
+	if _, err := Create(db, Input{Slug: "gone", TargetURL: "https://example.com", Expiry: "1h"}, now); err != nil {
 		t.Fatalf("Create: %v", err)
 	}
 
-	if _, err := Lookup(db, "gone", now); !errors.Is(err, api.ErrExpired) {
+	if _, err := Lookup(db, "gone", now.Add(2*time.Hour)); !errors.Is(err, api.ErrExpired) {
 		t.Fatalf("Lookup = %v, want api.ErrExpired", err)
 	}
 	one, err := Get(db, "gone")

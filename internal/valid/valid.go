@@ -135,6 +135,9 @@ func Expiry(choice string, now time.Time) (*int64, error) {
 	if err != nil {
 		return nil, api.Invalid("expiry %q is not a date or a duration", choice)
 	}
+	if span <= 0 {
+		return nil, api.Invalid("expiry duration %q must be more than zero", choice)
+	}
 	return unixPointer(now.Add(span)), nil
 }
 
