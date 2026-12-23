@@ -6,6 +6,8 @@
     expire.
   </p>
 
+  {{template "link-form" .}}
+
   <figure>
     <pre><kbd>curl{{if .TokenRequired}} -H "X-Auth-Token: $TOKEN"{{end}} -d content=hello {{.BaseURL}}/pastes</kbd>
 <samp><data value="201">201 Created</data>

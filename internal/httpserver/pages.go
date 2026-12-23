@@ -295,7 +295,10 @@ func (s *Server) render(w http.ResponseWriter, status int, name string, data any
 	page.WriteTo(w)
 }
 
-// landing serves the landing page.
+// landing serves the landing page, which carries the link form.
 func (s *Server) landing(w http.ResponseWriter, r *http.Request) {
-	s.render(w, http.StatusOK, "landing", s.pageData("jump-pad, short links and pastes", "Short links and pastes over plain HTTP, from a form or from curl."))
+	page := s.formPage("", nil, nil)
+	page.Title = "jump-pad, short links and pastes"
+	page.Description = "Short links and pastes over plain HTTP, from a form or from curl."
+	s.render(w, http.StatusOK, "landing", page)
 }

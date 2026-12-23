@@ -32,6 +32,13 @@ func TestLandingShowsTheExchangeOfThisServer(t *testing.T) {
 	}
 }
 
+func TestLandingServesTheLinkForm(t *testing.T) {
+	body := send(t, newPublicServer(t, ""), "GET", "/", "", "").Body.String()
+	if !strings.Contains(body, `action="/new-redirect"`) || !strings.Contains(body, `name="slug"`) || !strings.Contains(body, `name="expiry"`) {
+		t.Fatalf("landing lacks the link form:\n%s", body)
+	}
+}
+
 func TestLinkFormCreatesThenShowsTheLink(t *testing.T) {
 	h := newPublicServer(t, "")
 	posted := postForm(t, h, "/new-redirect", url.Values{"slug": {"docs"}, "target_url": {"https://example.com"}, "expiry": {"1w"}})

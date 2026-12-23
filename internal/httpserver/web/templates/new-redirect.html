@@ -8,18 +8,7 @@
     <figcaption><button type="button" data-copy="{{.Created}}" hidden>Copy link</button></figcaption>
   </figure>
   {{end}} {{template "refusal" .}}
-  <form method="post" action="/new-redirect">
-    <p>
-      <label for="slug">Slug</label>
-      <input id="slug" name="slug" required autocomplete="off" value="{{.Values.Get `slug`}}" />
-    </p>
-    <p>
-      <label for="target_url">Target URL</label>
-      <input id="target_url" name="target_url" type="url" inputmode="url" required autocomplete="url" placeholder="https://example.com/page" value="{{.Values.Get `target_url`}}" />
-    </p>
-    {{template "expiry" .}} {{template "token" .}}
-    <button type="submit">Create link</button>
-  </form>
+  {{template "link-form" .}}
   <figure>
     <pre><kbd>curl{{if .TokenRequired}} -H "X-Auth-Token: $TOKEN"{{end}} -d slug=docs -d target_url=https://example.com/page -d expiry=1w {{.BaseURL}}/redirects</kbd></pre>
     <figcaption>The same request from a terminal.</figcaption>
