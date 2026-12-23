@@ -56,9 +56,10 @@ The intention is to make it work forever, thus wholly stays vanilla in implement
 | GET    | ={redirect_prefix}{slug}=                  | no    | 302 to target, 404, or 410 if expired; prefix defaults to =/=                  |
 | POST   | =/pastes=                                  | yes   | form: =content=, =language=, =expiry=; 500KB cap; answers 201 with the raw URL    |
 | GET    | ={paste_prefix}{id}=                       | no    | raw text + =X-Paste-Language= header, 404, or 410; prefix defaults to =/pastes/= |
-| GET    | =/=, =/new-redirect=, =/new-paste=, =/view/{id}= | no    | same single-page frontend for all four; client-side JS picks the view        |
-| GET    | =/static/*=                                | no    | frontend assets (style.css, app.js, vendored highlight.js)                   |
-| GET    | =/admin=                                   | no    | admin page shell; the page is public, its API is not                         |
+| GET    | =/=, =/new-redirect=, =/new-paste=, =/view/{id}= | no    | pages rendered on the server: the link form, the text form, and the read page of a paste |
+| POST   | =/new-redirect=, =/new-paste=                | yes   | the same forms sent from a browser; answers 303 to the new link              |
+| GET    | =/static/*=                                | no    | frontend assets (=site.css=, =site.js=, vendored modest-ui, highlight.js, IBM Plex) |
+| GET    | =/admin=                                   | no    | admin login, then the tables; only registered when =admin_token= is set      |
 | *      | =/admin/api/*=                             | admin | only registered when =admin_token= is set; see [[#admin][Admin]]                           |
 
 =expiry= accepts days or weeks (=3d=, =2w=), any =time.ParseDuration= string (e.g. =72h=, where =1m= is one minute), a future date (=2027-01-31= lasts to the end of that day), a date and time (=2027-01-31T18:00=), an RFC 3339 time with its offset, or empty for forever. A date with no offset is read in the =timezone= field (an IANA name such as =Asia/Kolkata=); the web page sends the zone of the browser, and an empty field means the zone of the server.=language= is
@@ -141,18 +142,15 @@ database file, so the page is convenience over what they can already do.
 :CUSTOM_ID: frontend
 :END:
 
-One page (=internal/httpserver/web/index.html=) is served for every page route above; =app.js=
-shows/hides the right section based on the URL and talks to the API with =fetch()=. Zero custom CSS
-classes, every rule in =static/style.css= targets a native element, an id, or an attribute. Colors
-are [[https://github.com/chriskempson/base16][base16]]: swap the =--base0X= values for any published base16 scheme to reskin completely. Layout is
-deliberately dense/undecorated (Hacker News / lobste.rs / Miniflux inspired) -- content over chrome,
-no cards or shadows. Hosters can modify theme or page itself by giving an flag which replaces the file.
+The pages are Go templates in =internal/httpserver/web/templates/=, rendered on the server on vendored modest-ui (MIT, license included). One =static/site.css= and a small =static/site.js= sit on top. Every page works without the script: it only fills the time zone, shows the copy and share buttons, and colours code.
 
-Point =web_dir= at your own customized page (same =index.html= + =static/= layout, including
-=static/vendor/highlight.min.{js,css}=) to rebrand without rebuilding, picked up live, no restart needed.
+Each page leads with its one task, so anyone can make a short link or share some text. The curl lines and the HTTP details sit below, in "Use it from a terminal".
 
-Syntax highlighting is [[https://highlightjs.org/][highlight.js]] (BSD-3, vendored under =static/vendor/=, license included), both
-live while typing a paste and when viewing one.
+There are zero custom CSS classes: every rule targets an element, an id, or an attribute. Colors are [[https://github.com/chriskempson/base16][base16]]: swap the =--base0X= pairs in =site.css= for any published scheme to reskin every page. Light mode is Modus Operandi, and dark mode is Haki, lifted off pure black. The browser picks the mode.
+
+Point =web_dir= at a copy of =internal/httpserver/web/= (its =templates/= and =static/= folders) to rebrand without rebuilding. The templates are read again on every request, so an edit shows without a restart.
+
+Syntax highlighting on the read page is [[https://highlightjs.org/][highlight.js]] (BSD-3, vendored under =static/vendor/=, license included). A paste with no language stays plain text.
 
 ** Running
 :PROPERTIES:
