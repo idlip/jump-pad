@@ -59,16 +59,16 @@ func (s *Server) adminRoutes() []api.Route {
 	return []api.Route{{
 		Method: "GET", Pattern: "/admin", Access: api.Public, Page: true,
 		Summary: "Serve the admin page: the login form, or with a session the tables of every link and paste.",
-		Handler: s.adminPage,
+		Handler: withNoStore(s.adminPage),
 	}, {
 		Method: "POST", Pattern: "/admin/login", Access: api.AdminToken, Page: true, Status: http.StatusSeeOther,
 		Summary: "Start an admin session from the admin token, then answer 303 to the admin page.",
 		Params:  []api.Param{{Name: "token", Required: true, Description: "The admin token, as a form field and never in a URL."}},
-		Handler: api.LimitBody(1024, s.loginLimiter.Wrap(s.adminLogin, s.pageError)),
+		Handler: withNoStore(api.LimitBody(1024, s.loginLimiter.Wrap(s.adminLogin, s.pageError))),
 	}, {
 		Method: "POST", Pattern: "/admin/logout", Access: api.Public, Page: true, Status: http.StatusSeeOther,
 		Summary: "End the admin session, then answer 303 to the admin page.",
-		Handler: s.adminLogout,
+		Handler: withNoStore(s.adminLogout),
 	}}
 }
 

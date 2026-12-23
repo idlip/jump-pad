@@ -43,6 +43,9 @@ func TestAdminLoginStartsAndEndsASession(t *testing.T) {
 		t.Fatalf("session cookie = %+v, want HttpOnly, Secure, SameSite=Strict, Path=/admin", cookie)
 	}
 	postForm(t, h, "/redirects", url.Values{"slug": {"docs"}, "target_url": {"https://example.com"}})
+	if got := withCookie(t, h, "/admin", cookie).Header().Get("Cache-Control"); got != "no-store" {
+		t.Fatalf("admin page Cache-Control = %q, want no-store", got)
+	}
 	if body := withCookie(t, h, "/admin", cookie).Body.String(); !strings.Contains(body, `<data value="302">`) || !strings.Contains(body, ">docs</a>") {
 		t.Fatalf("the signed-in admin page lacks the link table:\n%s", body)
 	}
