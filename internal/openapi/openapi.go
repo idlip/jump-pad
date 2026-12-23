@@ -94,7 +94,11 @@ func requestBody(route api.Route) map[string]any {
 	properties := map[string]any{}
 	var required []string
 	for _, param := range route.Params {
-		properties[param.Name] = map[string]any{"type": "string", "description": param.Description}
+		kind := param.Type
+		if kind == "" {
+			kind = "string"
+		}
+		properties[param.Name] = map[string]any{"type": kind, "description": param.Description}
 		if param.Required {
 			required = append(required, param.Name)
 		}

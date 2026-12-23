@@ -30,7 +30,7 @@ var redirectParams = []api.Param{
 	{Name: "target_url", Required: true, Description: "Full http or https URL."},
 	{Name: "start", Description: valid.StartHelp},
 	{Name: "expiry", Description: valid.ExpiryHelp},
-	{Name: "max_visits", Description: valid.MaxVisitsHelp},
+	{Name: "max_visits", Description: valid.MaxVisitsHelp, Type: "integer"},
 	{Name: "timezone", Description: valid.TimezoneHelp},
 }
 
@@ -40,7 +40,7 @@ var pasteParams = []api.Param{
 	{Name: "language", Description: "Language hint for syntax highlighting."},
 	{Name: "start", Description: valid.StartHelp},
 	{Name: "expiry", Description: valid.ExpiryHelp},
-	{Name: "max_visits", Description: valid.MaxVisitsHelp},
+	{Name: "max_visits", Description: valid.MaxVisitsHelp, Type: "integer"},
 	{Name: "timezone", Description: valid.TimezoneHelp},
 }
 

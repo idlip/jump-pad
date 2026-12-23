@@ -117,7 +117,7 @@ const ExpiryHelp = "Empty for forever, or days or weeks such as 3d or 2w, a futu
 const StartHelp = "Empty to answer at once, or the same forms as expiry. Before it, the row answers 404."
 
 // MaxVisitsHelp describes the max_visits field.
-const MaxVisitsHelp = "Empty for no limit, or a whole number. Every public read counts, and after the last one the row answers 410."
+const MaxVisitsHelp = "A whole number of public reads; after the last one the row answers 410. For no limit, leave it out, send an empty form field, or send null in JSON."
 
 const TimezoneHelp = "IANA zone name, such as Asia/Kolkata, to read an expiry date in. Empty means the zone of the server."
 

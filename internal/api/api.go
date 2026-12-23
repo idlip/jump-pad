@@ -39,6 +39,7 @@ type Param struct {
 	Name        string
 	Required    bool
 	Description string
+	Type        string // the JSON type; empty means string
 }
 
 // Route is one endpoint. The server registers from this list, and

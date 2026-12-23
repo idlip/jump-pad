@@ -82,3 +82,17 @@ func TestDocumentDescribesAFormAsAForm(t *testing.T) {
 		t.Error("a form route claims to read JSON")
 	}
 }
+
+func TestDocumentUsesAParamType(t *testing.T) {
+	routes := []api.Route{{Method: "POST", Pattern: "/things", JSON: true, Params: []api.Param{{Name: "count", Type: "integer"}, {Name: "name"}}}}
+	raw, _ := json.Marshal(Document(routes, "https://jp.example", false))
+	var document any
+	json.Unmarshal(raw, &document)
+	properties := dig(t, document, "paths", "/things", "post", "requestBody", "content", "application/json", "schema", "properties")
+	if count := dig(t, properties, "count", "type"); count != "integer" {
+		t.Errorf("count type = %v, want integer", count)
+	}
+	if name := dig(t, properties, "name", "type"); name != "string" {
+		t.Errorf("name type = %v, want string by default", name)
+	}
+}
