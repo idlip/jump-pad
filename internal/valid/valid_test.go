@@ -93,6 +93,12 @@ func TestExpiry(t *testing.T) {
 	}
 }
 
+func TestFoldTouchesASCIIOnly(t *testing.T) {
+	if got := Fold("DocsK"); got != "docsK" {
+		t.Fatalf("Fold = %q, want the Kelvin sign kept", got)
+	}
+}
+
 func TestReserve(t *testing.T) {
 	if IsReserved("coupons") {
 		t.Fatal("coupons is reserved before Reserve ran")

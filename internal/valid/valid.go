@@ -37,7 +37,7 @@ func Reserve(names ...string) {
 	reservedLock.Lock()
 	defer reservedLock.Unlock()
 	for _, name := range names {
-		reserved[strings.ToLower(name)] = true
+		reserved[Fold(name)] = true
 	}
 }
 
@@ -45,13 +45,13 @@ func Reserve(names ...string) {
 func IsReserved(name string) bool {
 	reservedLock.RLock()
 	defer reservedLock.RUnlock()
-	return reserved[strings.ToLower(name)]
+	return reserved[Fold(name)]
 }
 
 // Slug folds a user slug to lowercase, then checks the character set and
 // the reserved names. It returns the folded slug.
 func Slug(s string) (string, error) {
-	folded := strings.ToLower(s)
+	folded := Fold(s)
 
 	if !slugPattern.MatchString(folded) {
 		return "", api.Invalid("slug %q must match %s", s, slugPattern.String())
@@ -61,6 +61,19 @@ func Slug(s string) (string, error) {
 	}
 
 	return folded, nil
+}
+
+// Fold lowercases the ASCII letters A to Z and nothing else. Every slug
+// and id goes through it, on create and on every lookup, so a name has one
+// spelling. strings.ToLower is not enough: it maps the Kelvin sign to "k",
+// which would give a slug a second spelling.
+func Fold(s string) string {
+	return strings.Map(func(r rune) rune {
+		if 'A' <= r && r <= 'Z' {
+			return r + ('a' - 'A')
+		}
+		return r
+	}, s)
 }
 
 // TargetURL accepts an http or https URL with a host that looks real. A

@@ -71,7 +71,7 @@ func Update(db *sql.DB, oldSlug string, in Input, now time.Time) error {
 
 	result, err := db.Exec(
 		"UPDATE redirects SET slug = ?, target_url = ?, expires_at = ? WHERE slug = ?",
-		slug, targetURL, expiresAt, oldSlug,
+		slug, targetURL, expiresAt, valid.Fold(oldSlug),
 	)
 	if sqlite.IsUniqueViolation(err) {
 		return api.ErrSlugTaken
@@ -87,7 +87,7 @@ func Update(db *sql.DB, oldSlug string, in Input, now time.Time) error {
 func Get(db *sql.DB, slug string) (Redirect, error) {
 	var one Redirect
 	err := db.QueryRow(
-		"SELECT slug, target_url, created_at, expires_at FROM redirects WHERE slug = ?", slug,
+		"SELECT slug, target_url, created_at, expires_at FROM redirects WHERE slug = ?", valid.Fold(slug),
 	).Scan(&one.Slug, &one.TargetURL, &one.CreatedAt, &one.ExpiresAt)
 	if err == sql.ErrNoRows {
 		return Redirect{}, api.ErrNotFound
@@ -121,7 +121,7 @@ func List(db *sql.DB) ([]Redirect, error) {
 
 // Delete removes one row.
 func Delete(db *sql.DB, slug string) error {
-	result, err := db.Exec("DELETE FROM redirects WHERE slug = ?", slug)
+	result, err := db.Exec("DELETE FROM redirects WHERE slug = ?", valid.Fold(slug))
 	if err != nil {
 		return err
 	}

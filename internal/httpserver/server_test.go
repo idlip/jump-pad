@@ -98,6 +98,25 @@ func TestCreateAndRedirect(t *testing.T) {
 	}
 }
 
+func TestNamesIgnoreCase(t *testing.T) {
+	h := newAdminServer(t)
+	postForm(t, h, "/redirects", url.Values{"slug": {"docs"}, "target_url": {"https://example.com"}})
+	postForm(t, h, "/pastes", url.Values{"slug": {"notes"}, "content": {"hello"}})
+
+	if got := send(t, h, "GET", "/Docs", "", "").Code; got != http.StatusFound {
+		t.Fatalf("GET /Docs = %d, want 302", got)
+	}
+	if got := send(t, h, "GET", "/pastes/Notes", "", "").Code; got != http.StatusOK {
+		t.Fatalf("GET /pastes/Notes = %d, want 200", got)
+	}
+	if got := send(t, h, "DELETE", "/admin/api/redirects/Docs", "", adminToken).Code; got != http.StatusNoContent {
+		t.Fatalf("DELETE Docs = %d, want 204", got)
+	}
+	if got := send(t, h, "DELETE", "/admin/api/pastes/Notes", "", adminToken).Code; got != http.StatusNoContent {
+		t.Fatalf("DELETE Notes = %d, want 204", got)
+	}
+}
+
 func TestRedirectExpired(t *testing.T) {
 	h := newPublicServer(t, "")
 	postForm(t, h, "/redirects", url.Values{"slug": {"gone"}, "target_url": {"https://example.com"}, "expiry": {"-1h"}})

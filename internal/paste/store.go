@@ -92,7 +92,7 @@ func Update(db *sql.DB, oldID string, in Input, now time.Time) error {
 
 	result, err := db.Exec(
 		"UPDATE pastes SET id = ?, content = ?, language = ?, expires_at = ? WHERE id = ?",
-		id, in.Content, in.Language, expiresAt, oldID,
+		id, in.Content, in.Language, expiresAt, valid.Fold(oldID),
 	)
 	if sqlite.IsUniqueViolation(err) {
 		return api.ErrSlugTaken
@@ -109,7 +109,7 @@ func Get(db *sql.DB, id string) (Paste, error) {
 	var one Paste
 	var language sql.NullString
 	err := db.QueryRow(
-		"SELECT id, content, created_at, expires_at, language FROM pastes WHERE id = ?", id,
+		"SELECT id, content, created_at, expires_at, language FROM pastes WHERE id = ?", valid.Fold(id),
 	).Scan(&one.ID, &one.Content, &one.CreatedAt, &one.ExpiresAt, &language)
 	if err == sql.ErrNoRows {
 		return Paste{}, api.ErrNotFound
@@ -146,7 +146,7 @@ func List(db *sql.DB) ([]Paste, error) {
 
 // Delete removes one row.
 func Delete(db *sql.DB, id string) error {
-	result, err := db.Exec("DELETE FROM pastes WHERE id = ?", id)
+	result, err := db.Exec("DELETE FROM pastes WHERE id = ?", valid.Fold(id))
 	if err != nil {
 		return err
 	}
