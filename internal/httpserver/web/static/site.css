@@ -1,15 +1,15 @@
 /* Hallmark · shape: app screen · genre: modern-minimal · theme: custom · redesign: full
  * idea: "every screen is the HTTP exchange it performs: the form is the request, the answer is the response, colour is the status code"
  * vibe: "curl on paper, dense, plain, exact"
- * paper: #ffffff (Modus Operandi) / #000000 (Haki) · accent: #884900 / #fab387, base09 of each, the owner's own schemes · display: IBM Plex Sans 600 · body: IBM Plex Sans · outlier: IBM Plex Mono (the exchange, slugs, the wordmark)
+ * paper: #ffffff (Modus Operandi) / #000000 (Haki) · accent: #005e8b / #5fd7af, base0C of each, the owner's own schemes · display: IBM Plex Sans 600 · body: IBM Plex Sans · outlier: IBM Plex Mono (the exchange, slugs, the wordmark)
  * nav: one top bar, wordmark and two destinations · signature: the request and its answer, the same shape on every screen · states: full (landing has no data)
- * axes: light-and-dark/grotesk-sans/chromatic-orange · posture: restrained, status colours carry meaning only · contrast: pass (every text pair 4.8:1 or more on both papers, checked by script) · v2.0.0 */
+ * axes: light-and-dark/grotesk-sans/chromatic-cyan · posture: restrained, status colours carry meaning only · contrast: pass (every text pair 4.8:1 or more on both papers, checked by script) · v2.0.0 */
 /* Hallmark · pre-emit critique: P2 H2 E2 S2 R1 V2 · weakest: R, the landing repeats one exchange shape twice; kept, because the repetition is the lesson */
 /* Hallmark · waive 64 · body > header a[aria-label] is the wordmark, not a label · fonts.md gives the wordmark the outlier face, and Plex Mono is the outlier here */
 
 /* The palette is base16 (https://github.com/chriskempson/base16): swap the
    --base0X pairs for any published scheme to reskin every page. Each slot
-   has one job here: 09 jumps (links, 302, the primary action), 0B is
+   has one job here: 0C jumps (links, 302, the primary action), 0B is
    created (201), 08 is a fault (4xx), and 03 is gone (410). */
 :root {
   color-scheme: light dark;
@@ -23,14 +23,15 @@
   --base06: light-dark(#000000, #ffffff);
   --base07: light-dark(#ffffff, #ffffff);
   --base08: light-dark(#a60000, #ffa9bf); /* fault */
-  --base09: light-dark(#884900, #fab387); /* jump */
+  --base09: light-dark(#884900, #fab387);
   --base0A: light-dark(#6f5500, #d0bc00);
   --base0B: light-dark(#006800, #6ae4b9); /* created */
-  --base0C: light-dark(#005e8b, #5fd7af);
+  --base0C: light-dark(#005e8b, #5fd7af); /* jump */
   --base0D: light-dark(#0031a9, #2fafff);
   --base0E: light-dark(#531ab6, #ab82ff);
   --base0F: light-dark(#a0132f, #248f6c);
-  --color-focus: var(--base09);
+  --color-accent: var(--base0C); /* jump: links, 302, the primary action */
+  --color-focus: var(--color-accent);
 
   --font-sans: "IBM Plex Sans", ui-sans-serif, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
@@ -123,7 +124,7 @@ body > header a {
   text-decoration: none;
 }
 body > header a:hover {
-  color: var(--base09);
+  color: var(--color-accent);
 }
 body > header a[aria-label] {
   font-family: var(--font-mono);
@@ -158,7 +159,7 @@ main > p:first-of-type {
 }
 
 a {
-  color: var(--base09);
+  color: var(--color-accent);
   text-underline-offset: 0.16em;
 }
 a:active {
@@ -171,7 +172,7 @@ figure pre {
   padding: 1rem 1.25rem;
   overflow-x: auto;
   background: var(--base01);
-  border-left: 2px solid var(--base09);
+  border-left: 2px solid var(--color-accent);
   font-family: var(--font-mono);
   font-size: 0.9375rem;
   line-height: 1.6;
@@ -210,7 +211,7 @@ data[value^="2"] {
   font-weight: 600;
 }
 data[value^="3"] {
-  color: var(--base09);
+  color: var(--color-accent);
   font-weight: 600;
 }
 data[value^="4"] {
@@ -236,7 +237,7 @@ button[type="submit"] {
   align-items: center;
   min-height: 2.5rem;
   padding-inline: 1rem;
-  border: 1px solid var(--base09);
+  border: 1px solid var(--color-accent);
   font-weight: 600;
   text-decoration: none;
   transition:
@@ -245,7 +246,7 @@ button[type="submit"] {
 }
 main > nav li:first-child a,
 button[type="submit"] {
-  background: var(--base09);
+  background: var(--color-accent);
   color: var(--base00);
 }
 main > nav a:hover {
@@ -306,7 +307,7 @@ figcaption button {
   cursor: pointer;
 }
 figcaption button:hover {
-  border-color: var(--base09);
+  border-color: var(--color-accent);
 }
 
 body > footer {
