@@ -31,12 +31,12 @@ func TestCreateAndLookup(t *testing.T) {
 		t.Fatalf("Create = %q, %v", slug, err)
 	}
 
-	one, err := Lookup(db, "docs", now)
+	one, err := Lookup(db, "docs", now, true)
 	if err != nil || one.TargetURL != "https://example.com" {
 		t.Fatalf("Lookup = %+v, %v", one, err)
 	}
 
-	if _, err := Lookup(db, "missing", now); !errors.Is(err, api.ErrNotFound) {
+	if _, err := Lookup(db, "missing", now, true); !errors.Is(err, api.ErrNotFound) {
 		t.Fatalf("Lookup(missing) = %v, want api.ErrNotFound", err)
 	}
 }
@@ -62,7 +62,7 @@ func TestGetReturnsExpiredRowAndLookupRefusesIt(t *testing.T) {
 		t.Fatalf("Create: %v", err)
 	}
 
-	if _, err := Lookup(db, "gone", now.Add(2*time.Hour)); !errors.Is(err, api.ErrExpired) {
+	if _, err := Lookup(db, "gone", now.Add(2*time.Hour), true); !errors.Is(err, api.ErrExpired) {
 		t.Fatalf("Lookup = %v, want api.ErrExpired", err)
 	}
 	one, err := Get(db, "gone")
@@ -138,10 +138,10 @@ func TestLookupWaitsForTheStart(t *testing.T) {
 	if _, err := Create(db, Input{Slug: "later", TargetURL: "https://example.com", Start: "1h"}, now); err != nil {
 		t.Fatalf("Create: %v", err)
 	}
-	if _, err := Lookup(db, "later", now); !errors.Is(err, api.ErrNotFound) {
+	if _, err := Lookup(db, "later", now, true); !errors.Is(err, api.ErrNotFound) {
 		t.Fatalf("Lookup before the start = %v, want api.ErrNotFound", err)
 	}
-	if _, err := Lookup(db, "later", now.Add(2*time.Hour)); err != nil {
+	if _, err := Lookup(db, "later", now.Add(2*time.Hour), true); err != nil {
 		t.Fatalf("Lookup after the start = %v, want the row", err)
 	}
 	if _, err := Get(db, "later"); err != nil {
@@ -169,7 +169,7 @@ func TestLookupCountsVisitsToTheLimit(t *testing.T) {
 	Create(db, Input{Slug: "open", TargetURL: "https://example.com"}, now)
 
 	for visit, want := range []error{nil, nil, api.ErrExpired} {
-		if _, err := Lookup(db, "twice", now); !errors.Is(err, want) && err != want {
+		if _, err := Lookup(db, "twice", now, true); !errors.Is(err, want) && err != want {
 			t.Fatalf("visit %d = %v, want %v", visit+1, err, want)
 		}
 	}
@@ -177,7 +177,7 @@ func TestLookupCountsVisitsToTheLimit(t *testing.T) {
 		t.Fatalf("Get after the limit = %+v, %v, want the row with 2 visits", one, err)
 	}
 
-	Lookup(db, "open", now)
+	Lookup(db, "open", now, true)
 	if one, _ := Get(db, "open"); one.Visits != 0 {
 		t.Fatalf("a row with no limit counted %d visits, want none written", one.Visits)
 	}
@@ -193,7 +193,7 @@ func TestVisitLimitHoldsUnderConcurrentVisits(t *testing.T) {
 		wait.Add(1)
 		go func() {
 			defer wait.Done()
-			if _, err := Lookup(db, "five", time.Now()); err == nil {
+			if _, err := Lookup(db, "five", time.Now(), true); err == nil {
 				served.Add(1)
 			}
 		}()

@@ -109,7 +109,7 @@ func createJSONHandler(db *sql.DB, prefix, base string) http.HandlerFunc {
 // readJSONHandler answers with one live paste as JSON, content included.
 func readJSONHandler(db *sql.DB, prefix, base string) http.HandlerFunc {
 	return api.Handle(func(r *http.Request) (any, int, error) {
-		one, err := Lookup(db, r.PathValue("id"), time.Now())
+		one, err := Lookup(db, r.PathValue("id"), time.Now(), r.Method != http.MethodHead)
 		if err != nil {
 			return nil, 0, err
 		}
@@ -140,7 +140,7 @@ func createHandler(db *sql.DB, linkPrefix string) http.HandlerFunc {
 // travels in the X-Paste-Language header.
 func rawHandler(db *sql.DB) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		one, err := Lookup(db, r.PathValue("id"), time.Now())
+		one, err := Lookup(db, r.PathValue("id"), time.Now(), r.Method != http.MethodHead)
 		if err != nil {
 			http.Error(w, err.Error(), api.StatusFor(err))
 			return

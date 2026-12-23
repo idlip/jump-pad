@@ -69,6 +69,7 @@ var (
 	ErrTooMany      = errors.New("too many requests")
 	ErrUnauthorized = errors.New("the token is missing or wrong")
 	ErrCrossOrigin  = errors.New("a form from another site cannot post here")
+	ErrHeadLimited  = errors.New("a row with a visit limit answers GET only, so a HEAD can neither spend a visit nor read past it")
 )
 
 // Invalid returns an error that wraps ErrInvalid, so it maps to 400.
@@ -98,6 +99,8 @@ func StatusFor(err error) int {
 		return http.StatusUnauthorized
 	case errors.Is(err, ErrCrossOrigin):
 		return http.StatusForbidden
+	case errors.Is(err, ErrHeadLimited):
+		return http.StatusMethodNotAllowed
 	}
 	return http.StatusInternalServerError
 }

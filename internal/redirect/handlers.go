@@ -96,7 +96,7 @@ func createJSONHandler(db *sql.DB, linkPrefix string) http.HandlerFunc {
 // readJSONHandler answers with one live redirect as JSON.
 func readJSONHandler(db *sql.DB, linkPrefix string) http.HandlerFunc {
 	return api.Handle(func(r *http.Request) (any, int, error) {
-		one, err := Lookup(db, r.PathValue("slug"), time.Now())
+		one, err := Lookup(db, r.PathValue("slug"), time.Now(), r.Method != http.MethodHead)
 		if err != nil {
 			return nil, 0, err
 		}
@@ -128,7 +128,7 @@ func createHandler(db *sql.DB, linkPrefix string) http.HandlerFunc {
 // or expiry would never reach a past visitor.
 func lookupHandler(db *sql.DB) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		one, err := Lookup(db, r.PathValue("slug"), time.Now())
+		one, err := Lookup(db, r.PathValue("slug"), time.Now(), r.Method != http.MethodHead)
 		if err != nil {
 			http.Error(w, err.Error(), api.StatusFor(err))
 			return

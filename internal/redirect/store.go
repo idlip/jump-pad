@@ -120,8 +120,9 @@ func Get(db *sql.DB, slug string) (Redirect, error) {
 
 // Lookup is what a public visitor gets: Get, then the start and expiry
 // checks, then one counted visit when the row has a visit limit. A row
-// with no limit is never written to.
-func Lookup(db *sql.DB, slug string, now time.Time) (Redirect, error) {
+// with no limit is never written to. A request that receives no body, a
+// HEAD, passes counted false, and a row with a limit then refuses it.
+func Lookup(db *sql.DB, slug string, now time.Time, counted bool) (Redirect, error) {
 	one, err := Get(db, slug)
 	if err != nil {
 		return Redirect{}, err
@@ -131,6 +132,9 @@ func Lookup(db *sql.DB, slug string, now time.Time) (Redirect, error) {
 	}
 	if one.MaxVisits == nil {
 		return one, nil
+	}
+	if !counted {
+		return Redirect{}, api.ErrHeadLimited
 	}
 	claimed, err := sqlite.ClaimVisit(db, "redirects", "slug", one.Slug)
 	if err != nil {

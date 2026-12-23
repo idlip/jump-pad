@@ -172,7 +172,7 @@ func (s *Server) createPastePage(w http.ResponseWriter, r *http.Request) {
 // viewPastePage serves the read page of a paste. An expired paste answers
 // 410 and a missing one 404, as a page, and neither shows any content.
 func (s *Server) viewPastePage(w http.ResponseWriter, r *http.Request) {
-	one, err := paste.Lookup(s.db, r.PathValue("id"), time.Now())
+	one, err := paste.Lookup(s.db, r.PathValue("id"), time.Now(), r.Method != http.MethodHead)
 	page := viewPage{
 		pageData: s.pageData("Paste "+r.PathValue("id")+", jump-pad", "A paste on jump-pad, also readable as raw text with curl."),
 		Paste:    one,

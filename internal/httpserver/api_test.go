@@ -138,3 +138,23 @@ func TestOneTimePasteReadsOnce(t *testing.T) {
 		t.Fatalf("second read = %d %q, want 410 with no content", second.Code, second.Body.String())
 	}
 }
+
+func TestHeadNeitherSpendsNorReadsALimitedRow(t *testing.T) {
+	h := newPublicServer(t, "")
+	send(t, h, "POST", "/api/v1/pastes", `{"slug":"secret","content":"only once","max_visits":1}`, "")
+	send(t, h, "POST", "/api/v1/redirects", `{"slug":"hidden","target_url":"https://example.com/private","max_visits":1}`, "")
+	send(t, h, "POST", "/api/v1/pastes", `{"slug":"open","content":"anyone"}`, "")
+
+	for _, path := range []string{"/pastes/secret", "/view/secret", "/api/v1/pastes/secret", "/hidden", "/api/v1/redirects/hidden"} {
+		head := send(t, h, "HEAD", path, "", "")
+		if head.Code != http.StatusMethodNotAllowed || head.Header().Get("Location") != "" {
+			t.Fatalf("HEAD %s = %d, Location %q, want 405 and no target", path, head.Code, head.Header().Get("Location"))
+		}
+	}
+	if code := send(t, h, "HEAD", "/pastes/open", "", "").Code; code != http.StatusOK {
+		t.Fatalf("HEAD on a row with no limit = %d, want 200", code)
+	}
+	if read := send(t, h, "GET", "/pastes/secret", "", ""); read.Body.String() != "only once" {
+		t.Fatalf("GET after the HEADs = %d %q, want the one visit unspent", read.Code, read.Body.String())
+	}
+}

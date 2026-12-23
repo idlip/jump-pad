@@ -140,8 +140,9 @@ func Get(db *sql.DB, id string) (Paste, error) {
 
 // Lookup is what a public visitor gets: Get, then the start and expiry
 // checks, then one counted visit when the row has a visit limit. A row
-// with no limit is never written to.
-func Lookup(db *sql.DB, id string, now time.Time) (Paste, error) {
+// with no limit is never written to. A request that receives no body, a
+// HEAD, passes counted false, and a row with a limit then refuses it.
+func Lookup(db *sql.DB, id string, now time.Time, counted bool) (Paste, error) {
 	one, err := Get(db, id)
 	if err != nil {
 		return Paste{}, err
@@ -151,6 +152,9 @@ func Lookup(db *sql.DB, id string, now time.Time) (Paste, error) {
 	}
 	if one.MaxVisits == nil {
 		return one, nil
+	}
+	if !counted {
+		return Paste{}, api.ErrHeadLimited
 	}
 	claimed, err := sqlite.ClaimVisit(db, "pastes", "id", one.ID)
 	if err != nil {
