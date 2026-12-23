@@ -1,11 +1,16 @@
 package httpserver
 
 import (
+	"html"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"regexp"
 	"strings"
 	"testing"
+
+	"jump-pad/internal/paste"
+	"jump-pad/internal/redirect"
 )
 
 // withCookie runs one GET with a cookie and returns the recorder.
@@ -82,5 +87,60 @@ func TestAdminLoginIsLimited(t *testing.T) {
 	}
 	if code := postForm(t, h, "/admin/login", url.Values{"token": {adminToken}}).Code; code != http.StatusTooManyRequests {
 		t.Fatalf("login past the limit = %d, want 429", code)
+	}
+}
+
+// postWithCookie runs one form POST with a cookie and returns the recorder.
+func postWithCookie(t *testing.T, h http.Handler, path string, form url.Values, cookie *http.Cookie) *httptest.ResponseRecorder {
+	t.Helper()
+	request := httptest.NewRequest("POST", path, strings.NewReader(form.Encode()))
+	request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	if cookie != nil {
+		request.AddCookie(cookie)
+	}
+	recorder := httptest.NewRecorder()
+	h.ServeHTTP(recorder, request)
+	return recorder
+}
+
+func TestAdminEditKeepsTheExpiryAndRefusesATakenName(t *testing.T) {
+	server := newServer(t, adminConfig())
+	h := server.Routes()
+	postForm(t, h, "/redirects", url.Values{"slug": {"docs"}, "target_url": {"https://a.example"}, "expiry": {"1w"}})
+	postForm(t, h, "/redirects", url.Values{"slug": {"taken"}, "target_url": {"https://a.example"}})
+	before, _ := redirect.Get(server.db, "docs")
+	cookie := logIn(t, h)
+
+	form := withCookie(t, h, "/admin/redirects/docs/edit", cookie).Body.String()
+	expiry := regexp.MustCompile(`name="expiry"[^>]*value="([^"]*)"`).FindStringSubmatch(form)
+	if expiry == nil || expiry[1] == "" {
+		t.Fatalf("the edit form does not hold the current expiry:\n%s", form)
+	}
+	saved := postWithCookie(t, h, "/admin/redirects/docs/edit", url.Values{"slug": {"docs"}, "target_url": {"https://b.example"}, "expiry": {html.UnescapeString(expiry[1])}}, cookie)
+	after, _ := redirect.Get(server.db, "docs")
+	if saved.Code != http.StatusSeeOther || after.TargetURL != "https://b.example" || *after.ExpiresAt != *before.ExpiresAt {
+		t.Fatalf("save = %d, row %+v, want the new target and the same expiry %d", saved.Code, after, *before.ExpiresAt)
+	}
+
+	if code := postWithCookie(t, h, "/admin/redirects/docs/edit", url.Values{"slug": {"taken"}, "target_url": {"https://b.example"}}, cookie).Code; code != http.StatusConflict {
+		t.Fatalf("rename to a taken slug = %d, want 409", code)
+	}
+}
+
+func TestAdminAddsAndRemovesOnlyWithASession(t *testing.T) {
+	server := newServer(t, adminConfig())
+	h := server.Routes()
+	cookie := logIn(t, h)
+
+	if code := postWithCookie(t, h, "/admin/pastes/add", url.Values{"slug": {"notes"}, "content": {"hello"}}, cookie).Code; code != http.StatusSeeOther {
+		t.Fatalf("add = %d, want 303", code)
+	}
+	postWithCookie(t, h, "/admin/pastes/notes/remove", nil, nil)
+	if _, err := paste.Get(server.db, "notes"); err != nil {
+		t.Fatal("a remove with no session removed the row")
+	}
+	postWithCookie(t, h, "/admin/pastes/notes/remove", nil, cookie)
+	if _, err := paste.Get(server.db, "notes"); err == nil {
+		t.Fatal("the remove with a session kept the row")
 	}
 }

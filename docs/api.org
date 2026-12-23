@@ -191,6 +191,46 @@ Start an admin session from the admin token, then answer 303 to the admin page.
 |-------+----------+---------|
 | ~token~ | yes | The admin token, as a form field and never in a URL. |
 
+** ~GET /admin/redirects/add~
+
+Serve the form that adds a link.
+
+** ~POST /admin/redirects/add~
+
+Add a link from the form, then answer 303 to the admin page.
+
+** ~GET /admin/redirects/{slug}/edit~
+
+Serve the form that edits a link, filled with the row as stored.
+
+** ~POST /admin/redirects/{slug}/edit~
+
+Replace a link from the form, then answer 303 to the admin page.
+
+** ~POST /admin/redirects/{slug}/remove~
+
+Remove a link, then answer 303 to the admin page.
+
+** ~GET /admin/pastes/add~
+
+Serve the form that adds a paste.
+
+** ~POST /admin/pastes/add~
+
+Add a paste from the form, then answer 303 to the admin page.
+
+** ~GET /admin/pastes/{id}/edit~
+
+Serve the form that edits a paste, filled with the row as stored.
+
+** ~POST /admin/pastes/{id}/edit~
+
+Replace a paste from the form, then answer 303 to the admin page.
+
+** ~POST /admin/pastes/{id}/remove~
+
+Remove a paste, then answer 303 to the admin page.
+
 ** ~GET /admin/api/items~
 
 List every redirect and every paste, expired rows included. Pastes carry no content.

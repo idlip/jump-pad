@@ -251,7 +251,7 @@ func (s *Server) pageGuard(h http.HandlerFunc) http.HandlerFunc {
 // pageError answers a refusal as a page, such as a post from another site
 // or one over the create limit.
 func (s *Server) pageError(w http.ResponseWriter, err error) {
-	page := s.formPage("Not created", nil, err)
+	page := s.formPage(http.StatusText(api.StatusFor(err)), nil, err)
 	s.render(w, page.Status, "error", page)
 }
 

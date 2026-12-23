@@ -116,6 +116,7 @@ func (s *Server) RouteTable() []api.Route {
 	routes = append(routes, paste.Routes(s.db, s.pastePrefix, s.base)...)
 	if s.cfg.AdminToken != "" {
 		routes = append(routes, s.adminRoutes()...)
+		routes = append(routes, s.adminFormRoutes()...)
 		routes = append(routes, admin.Routes(s.db)...)
 	}
 	return routes

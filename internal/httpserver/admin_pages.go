@@ -3,6 +3,7 @@ package httpserver
 import (
 	"cmp"
 	"net/http"
+	"net/url"
 	"slices"
 	"strings"
 	"time"
@@ -38,19 +39,23 @@ type adminPage struct {
 // redirectRow is one link in the admin table.
 type redirectRow struct {
 	redirect.Redirect
-	URL     string
-	Status  int
-	Created string
-	Expires string
+	Name      string
+	AdminPath string
+	URL       string
+	Status    int
+	Created   string
+	Expires   string
 }
 
 // pasteRow is one paste in the admin table.
 type pasteRow struct {
 	paste.Paste
-	URL     string
-	Status  int
-	Created string
-	Expires string
+	Name      string
+	AdminPath string
+	URL       string
+	Status    int
+	Created   string
+	Expires   string
 }
 
 // adminRoutes are the admin pages. The server registers them only when an
@@ -150,7 +155,7 @@ func (s *Server) fillTables(page *adminPage, r *http.Request, now time.Time) err
 	}
 
 	for _, one := range redirects {
-		row := redirectRow{one, s.base + s.redirectPrefix + one.Slug, http.StatusFound, when(one.CreatedAt), whenExpires(one.ExpiresAt)}
+		row := redirectRow{one, one.Slug, "/admin/redirects/" + url.PathEscape(one.Slug), s.base + s.redirectPrefix + one.Slug, http.StatusFound, when(one.CreatedAt), whenExpires(one.ExpiresAt)}
 		if expired(one.ExpiresAt, now) {
 			row.Status = http.StatusGone
 			if !page.ShowExpired {
@@ -161,7 +166,7 @@ func (s *Server) fillTables(page *adminPage, r *http.Request, now time.Time) err
 		page.Redirects = append(page.Redirects, row)
 	}
 	for _, one := range pastes {
-		row := pasteRow{one, paste.ViewPrefix + one.ID, http.StatusOK, when(one.CreatedAt), whenExpires(one.ExpiresAt)}
+		row := pasteRow{one, one.ID, "/admin/pastes/" + url.PathEscape(one.ID), paste.ViewPrefix + one.ID, http.StatusOK, when(one.CreatedAt), whenExpires(one.ExpiresAt)}
 		if expired(one.ExpiresAt, now) {
 			row.Status = http.StatusGone
 			if !page.ShowExpired {

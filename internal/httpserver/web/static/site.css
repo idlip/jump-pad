@@ -455,3 +455,41 @@ form[action="/admin/logout"] button[type="submit"] {
   background: none;
   color: var(--base05);
 }
+
+/* Remove takes two clicks and no script: open, then confirm. The marker
+   of modest-ui is a data: image, which the content security policy
+   blocks, so the summary is plain text. */
+td details,
+td summary {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+td details {
+  display: inline-block;
+  margin-left: 0.75rem;
+  vertical-align: top;
+}
+summary {
+  list-style: none;
+  cursor: pointer;
+  color: var(--base08);
+}
+summary::before {
+  display: none;
+}
+details[open] form {
+  margin-top: 0.5rem;
+}
+form[action$="/remove"] button[type="submit"] {
+  border-color: var(--base08);
+  background: none;
+  color: var(--base08);
+}
+form[action$="/remove"] button[type="submit"]:hover {
+  background: var(--base08);
+  color: var(--base00);
+}
+form small {
+  color: var(--base03);
+}
