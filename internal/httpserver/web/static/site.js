@@ -27,11 +27,11 @@ for (const button of document.querySelectorAll("button[data-share]")) {
   );
 }
 
-// Highlight a paste when highlight.js is on the page. An empty or unknown
-// language falls back to auto-detect. Without the script, the text stays
-// plain.
+// Highlight a paste when highlight.js is on the page. An empty language is
+// plain text and stays plain. An unknown one, such as "auto", falls back to
+// auto-detect. Without the script, the text stays plain.
 const code = document.querySelector("code[data-language]");
-if (code && window.hljs) {
+if (code && code.dataset.language && window.hljs) {
   const language = code.dataset.language;
   const result = hljs.getLanguage(language)
     ? hljs.highlight(code.textContent, { language, ignoreIllegals: true })
