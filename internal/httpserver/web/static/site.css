@@ -1,9 +1,9 @@
 /* Hallmark · shape: app screen · genre: modern-minimal · theme: custom · redesign: full
  * idea: "every screen is the HTTP exchange it performs: the form is the request, the answer is the response, colour is the status code"
  * vibe: "curl on paper, dense, plain, exact"
- * paper: oklch(97.5% 0.004 80) / oklch(17% 0.01 60) · accent: oklch(52% 0.13 50) / oklch(76% 0.14 55) · display: IBM Plex Sans 600 · body: IBM Plex Sans · outlier: IBM Plex Mono (the exchange, slugs, the wordmark)
+ * paper: #ffffff (Modus Operandi) / #000000 (Haki) · accent: #884900 / #fab387, base09 of each, the owner's own schemes · display: IBM Plex Sans 600 · body: IBM Plex Sans · outlier: IBM Plex Mono (the exchange, slugs, the wordmark)
  * nav: one top bar, wordmark and two destinations · signature: the request and its answer, the same shape on every screen · states: full (landing has no data)
- * axes: light/grotesk-sans/chromatic-orange · posture: restrained, status colours carry meaning only · contrast: pass (every text pair 4.5:1 or more, checked by script) · v2.0.0 */
+ * axes: light-and-dark/grotesk-sans/chromatic-orange · posture: restrained, status colours carry meaning only · contrast: pass (every text pair 4.8:1 or more on both papers, checked by script) · v2.0.0 */
 /* Hallmark · pre-emit critique: P2 H2 E2 S2 R1 V2 · weakest: R, the landing repeats one exchange shape twice; kept, because the repetition is the lesson */
 /* Hallmark · waive 64 · body > header a[aria-label] is the wordmark, not a label · fonts.md gives the wordmark the outlier face, and Plex Mono is the outlier here */
 
@@ -13,35 +13,24 @@
    created (201), 08 is a fault (4xx), and 03 is gone (410). */
 :root {
   color-scheme: light dark;
-  --base00: light-dark(oklch(97.5% 0.004 80), oklch(17% 0.01 60)); /* paper */
-  --base01: light-dark(
-    oklch(94.5% 0.006 80),
-    oklch(21% 0.012 60)
-  ); /* paper of the exchange */
-  --base02: light-dark(
-    oklch(89% 0.008 80),
-    oklch(30% 0.012 60)
-  ); /* rules, selection */
-  --base03: light-dark(
-    oklch(50% 0.01 60),
-    oklch(68% 0.01 60)
-  ); /* muted, gone */
-  --base04: light-dark(
-    oklch(38% 0.01 60),
-    oklch(80% 0.008 60)
-  ); /* second ink */
-  --base05: light-dark(oklch(22% 0.01 60), oklch(92% 0.008 60)); /* ink */
-  --base06: light-dark(oklch(16% 0.01 60), oklch(95% 0.006 60));
-  --base07: light-dark(oklch(12% 0.01 60), oklch(98% 0.004 60));
-  --base08: light-dark(oklch(50% 0.17 27), oklch(72% 0.15 27)); /* fault */
-  --base09: light-dark(oklch(52% 0.13 50), oklch(76% 0.14 55)); /* jump */
-  --base0A: light-dark(oklch(50% 0.1 85), oklch(82% 0.12 85));
-  --base0B: light-dark(oklch(50% 0.12 150), oklch(76% 0.13 150)); /* created */
-  --base0C: light-dark(oklch(50% 0.08 200), oklch(78% 0.08 200));
-  --base0D: light-dark(oklch(50% 0.11 250), oklch(76% 0.1 250));
-  --base0E: light-dark(oklch(50% 0.12 320), oklch(76% 0.1 320));
-  --base0F: light-dark(oklch(48% 0.08 45), oklch(72% 0.07 45));
-  --color-focus: light-dark(oklch(55% 0.14 50), oklch(78% 0.13 55));
+  /* Light is Modus Operandi, dark is Haki, from the owner's own site.el. */
+  --base00: light-dark(#ffffff, #000000); /* paper */
+  --base01: light-dark(#f2f2f2, #0a0f0a); /* paper of the exchange */
+  --base02: light-dark(#d7d7d7, #111c17); /* rules, selection */
+  --base03: light-dark(#595959, #b4aeae); /* muted, gone */
+  --base04: light-dark(#193668, #888888); /* second ink */
+  --base05: light-dark(#000000, #ffffff); /* ink */
+  --base06: light-dark(#000000, #ffffff);
+  --base07: light-dark(#ffffff, #ffffff);
+  --base08: light-dark(#a60000, #ffa9bf); /* fault */
+  --base09: light-dark(#884900, #fab387); /* jump */
+  --base0A: light-dark(#6f5500, #d0bc00);
+  --base0B: light-dark(#006800, #6ae4b9); /* created */
+  --base0C: light-dark(#005e8b, #5fd7af);
+  --base0D: light-dark(#0031a9, #2fafff);
+  --base0E: light-dark(#531ab6, #ab82ff);
+  --base0F: light-dark(#a0132f, #248f6c);
+  --color-focus: var(--base09);
 
   --font-sans: "IBM Plex Sans", ui-sans-serif, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
