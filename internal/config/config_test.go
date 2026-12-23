@@ -1,6 +1,7 @@
 package config
 
 import (
+	"errors"
 	"net/netip"
 	"reflect"
 	"testing"
@@ -76,6 +77,15 @@ func TestSetRefusesABadValue(t *testing.T) {
 	} {
 		if err := cfg.Set(key, value); err == nil {
 			t.Errorf("Set(%s, %q) = nil, want an error", key, value)
+		}
+	}
+}
+
+func TestSetKnowsEveryKey(t *testing.T) {
+	var cfg Config
+	for _, key := range Keys {
+		if err := cfg.Set(key, "x"); errors.Is(err, ErrUnknownKey) {
+			t.Errorf("Set(%s) = %v, want the key known", key, err)
 		}
 	}
 }

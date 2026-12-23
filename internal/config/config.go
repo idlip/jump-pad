@@ -101,6 +101,16 @@ func (c Config) WithFile(data string) (Config, error) {
 	return c, nil
 }
 
+// Keys lists every configuration key. Set accepts each one, and a test in
+// cmd/jump-pad makes sure each one also has a command line flag.
+var Keys = []string{
+	"base_url", "addr", "db_path", "auth_token", "admin_token", "web_dir",
+	"redirect_prefix", "paste_prefix", "create_limit", "trusted_proxies",
+}
+
+// ErrUnknownKey is the error of Set for a key that is not in Keys.
+var ErrUnknownKey = errors.New("unknown key")
+
 // Set applies one key. The file parser and the command line flags both
 // call it, so a value parses the same way from either.
 func (c *Config) Set(key, value string) error {
@@ -134,7 +144,7 @@ func (c *Config) Set(key, value string) error {
 		}
 		c.TrustedProxies = proxies
 	default:
-		return fmt.Errorf("unknown key %q", key)
+		return fmt.Errorf("%w %q", ErrUnknownKey, key)
 	}
 	return nil
 }

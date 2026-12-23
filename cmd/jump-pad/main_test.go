@@ -2,10 +2,13 @@ package main
 
 import (
 	"context"
+	"flag"
 	"net"
 	"net/http"
 	"testing"
 	"time"
+
+	"jump-pad/internal/config"
 )
 
 func TestServeStopsCleanly(t *testing.T) {
@@ -41,5 +44,17 @@ func TestNewHTTPServerSetsTimeouts(t *testing.T) {
 	server := newHTTPServer(":0", http.NotFoundHandler())
 	if server.ReadHeaderTimeout == 0 || server.ReadTimeout == 0 || server.IdleTimeout == 0 {
 		t.Fatalf("timeouts = %v, %v, %v, want all set", server.ReadHeaderTimeout, server.ReadTimeout, server.IdleTimeout)
+	}
+}
+
+func TestEveryConfigurationKeyHasAFlag(t *testing.T) {
+	flags := registerFlags(flag.NewFlagSet("test", flag.ContinueOnError))
+	for _, key := range config.Keys {
+		if flags[key] == nil {
+			t.Errorf("configuration key %s has no command line flag", key)
+		}
+	}
+	if len(flags) != len(config.Keys) {
+		t.Errorf("%d flags for %d keys, want one flag per key", len(flags), len(config.Keys))
 	}
 }

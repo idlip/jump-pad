@@ -22,18 +22,7 @@ import (
 )
 
 func main() {
-	flags := map[string]*string{
-		"addr":            flag.String("addr", "", "listen address, e.g. :8080"),
-		"base_url":        flag.String("base-url", "", "public address, e.g. https://jp.example; required"),
-		"db_path":         flag.String("db", "", "sqlite file path"),
-		"auth_token":      flag.String("token", "", "secret required on the create routes"),
-		"admin_token":     flag.String("admin-token", "", "secret required on the admin routes; empty removes them"),
-		"web_dir":         flag.String("web-dir", "", "on-disk frontend override dir"),
-		"redirect_prefix": flag.String("redirect-prefix", "", `path prefix before a redirect slug, e.g. "/r/"`),
-		"paste_prefix":    flag.String("paste-prefix", "", `path prefix before a raw paste id, e.g. "/p/"`),
-		"create_limit":    flag.String("create-limit", "", "creates a minute for one client; 0 turns the limit off"),
-		"trusted_proxies": flag.String("trusted-proxies", "", "proxy addresses or CIDR blocks whose X-Forwarded-For is believed"),
-	}
+	flags := registerFlags(flag.CommandLine)
 	configPath := flag.String("config", "", "path to a key=value config file")
 	flag.Parse()
 
@@ -140,4 +129,21 @@ func openDB(path string) (*sql.DB, error) {
 		return nil, err
 	}
 	return db, nil
+}
+
+// registerFlags adds one flag for every configuration key to set, and
+// returns the flag values by key.
+func registerFlags(set *flag.FlagSet) map[string]*string {
+	return map[string]*string{
+		"addr":            set.String("addr", "", "listen address, e.g. :8080"),
+		"base_url":        set.String("base-url", "", "public address, e.g. https://jp.example; required"),
+		"db_path":         set.String("db", "", "sqlite file path"),
+		"auth_token":      set.String("token", "", "secret required on the create routes"),
+		"admin_token":     set.String("admin-token", "", "secret required on the admin routes; empty removes them"),
+		"web_dir":         set.String("web-dir", "", "on-disk frontend override dir"),
+		"redirect_prefix": set.String("redirect-prefix", "", `path prefix before a redirect slug, e.g. "/r/"`),
+		"paste_prefix":    set.String("paste-prefix", "", `path prefix before a raw paste id, e.g. "/p/"`),
+		"create_limit":    set.String("create-limit", "", "creates a minute for one client; 0 turns the limit off"),
+		"trusted_proxies": set.String("trusted-proxies", "", "proxy addresses or CIDR blocks whose X-Forwarded-For is believed"),
+	}
 }
