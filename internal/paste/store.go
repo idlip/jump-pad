@@ -75,7 +75,7 @@ func Migrate(db *sql.DB) error {
 // Create stores content under the given slug, or under a random id when
 // the slug is empty. It returns the id that the row landed on.
 func Create(db *sql.DB, in Input, now time.Time) (string, error) {
-	limits, err := check(in, now)
+	limits, err := check(in, now, false)
 	if err != nil {
 		return "", err
 	}
@@ -100,7 +100,7 @@ func Create(db *sql.DB, in Input, now time.Time) (string, error) {
 // id returns api.ErrSlugTaken. The visit count stays, so a higher limit
 // opens a used-up row again.
 func Update(db *sql.DB, oldID string, in Input, now time.Time) error {
-	limits, err := check(in, now)
+	limits, err := check(in, now, true)
 	if err != nil {
 		return err
 	}
@@ -191,14 +191,14 @@ func Delete(db *sql.DB, id string) error {
 
 // check validates the fields that Create and Update share, and returns the
 // limits.
-func check(in Input, now time.Time) (valid.Limits, error) {
+func check(in Input, now time.Time, editing bool) (valid.Limits, error) {
 	if in.Content == "" {
 		return valid.Limits{}, api.Invalid("content must not be empty")
 	}
 	if len(in.Content) > MaxBytes {
 		return valid.Limits{}, api.ErrTooLarge
 	}
-	return valid.ReadLimits(in.Start, in.Expiry, in.MaxVisits, now, in.Timezone)
+	return valid.ReadLimits(in.Start, in.Expiry, in.MaxVisits, now, in.Timezone, editing)
 }
 
 // oneRow turns "no row matched" into api.ErrNotFound.

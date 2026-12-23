@@ -159,3 +159,24 @@ func TestAdminTableDoesNotLinkALimitedRow(t *testing.T) {
 		t.Fatalf("showing the admin table counted %d visits", one.Visits)
 	}
 }
+
+func TestAdminSavesAnExpiredRowAsItStands(t *testing.T) {
+	server := newServer(t, adminConfig())
+	h := server.Routes()
+	postForm(t, h, "/redirects", url.Values{"slug": {"gone"}, "target_url": {"https://a.example"}, "expiry": {"1h"}})
+	expire(t, server, "redirects", "slug", "gone")
+	cookie := logIn(t, h)
+
+	form := withCookie(t, h, "/admin/redirects/gone/edit", cookie).Body.String()
+	expiry := regexp.MustCompile(`name="expiry"[^>]*value="([^"]*)"`).FindStringSubmatch(form)
+	saved := postWithCookie(t, h, "/admin/redirects/gone/edit", url.Values{"slug": {"gone"}, "target_url": {"https://b.example"}, "expiry": {html.UnescapeString(expiry[1])}}, cookie)
+	if saved.Code != http.StatusSeeOther {
+		t.Fatalf("save of an expired row as loaded = %d %q, want 303", saved.Code, saved.Body.String())
+	}
+	if one, _ := redirect.Get(server.db, "gone"); one.TargetURL != "https://b.example" {
+		t.Fatalf("target after the save = %q", one.TargetURL)
+	}
+	if code := send(t, h, "GET", "/gone", "", "").Code; code != http.StatusGone {
+		t.Fatalf("visit after the save = %d, want the row still expired, 410", code)
+	}
+}

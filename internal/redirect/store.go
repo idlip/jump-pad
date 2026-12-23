@@ -70,7 +70,7 @@ func Migrate(db *sql.DB) error {
 // Create stores a redirect. A taken slug gets a numeric suffix, and the
 // slug that the row landed on comes back.
 func Create(db *sql.DB, in Input, now time.Time) (string, error) {
-	slug, targetURL, limits, err := check(in, now)
+	slug, targetURL, limits, err := check(in, now, false)
 	if err != nil {
 		return "", err
 	}
@@ -89,7 +89,7 @@ func Create(db *sql.DB, in Input, now time.Time) (string, error) {
 // admin who types a name means that name. The visit count stays, so a
 // higher limit opens a used-up row again.
 func Update(db *sql.DB, oldSlug string, in Input, now time.Time) error {
-	slug, targetURL, limits, err := check(in, now)
+	slug, targetURL, limits, err := check(in, now, true)
 	if err != nil {
 		return err
 	}
@@ -164,14 +164,14 @@ func Delete(db *sql.DB, slug string) error {
 
 // check validates every field of an input and returns the stored forms.
 // Create and Update share it, so the two cannot drift apart.
-func check(in Input, now time.Time) (slug, targetURL string, limits valid.Limits, err error) {
+func check(in Input, now time.Time, editing bool) (slug, targetURL string, limits valid.Limits, err error) {
 	if slug, err = valid.Slug(in.Slug); err != nil {
 		return "", "", valid.Limits{}, err
 	}
 	if targetURL, err = valid.TargetURL(in.TargetURL); err != nil {
 		return "", "", valid.Limits{}, err
 	}
-	if limits, err = valid.ReadLimits(in.Start, in.Expiry, in.MaxVisits, now, in.Timezone); err != nil {
+	if limits, err = valid.ReadLimits(in.Start, in.Expiry, in.MaxVisits, now, in.Timezone, editing); err != nil {
 		return "", "", valid.Limits{}, err
 	}
 	return slug, targetURL, limits, nil

@@ -85,8 +85,11 @@ func TestExpiry(t *testing.T) {
 		t.Fatalf("Expiry(2027-06-15) = %v, want %d", got, want)
 	}
 
-	if _, err := Expiry("2020-01-01", now, ""); err == nil {
-		t.Fatal("Expiry with a past date: want an error, got nil")
+	if _, _, err := Lifetime("", "2020-01-01", now, "", false); err == nil {
+		t.Fatal("a create with a past expiry: want an error, got nil")
+	}
+	if _, expiresAt, err := Lifetime("", "2020-01-01", now, "", true); err != nil || expiresAt == nil {
+		t.Fatalf("an edit that keeps a past expiry = %v, %v, want it kept", expiresAt, err)
 	}
 
 	if at, err := Expiry("72h", now, ""); err != nil || at == nil || *at != now.Add(72*time.Hour).Unix() {
@@ -162,10 +165,10 @@ func TestReserve(t *testing.T) {
 
 func TestLifetimeAndLive(t *testing.T) {
 	now := time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
-	if _, _, err := Lifetime("2d", "1d", now, ""); !errors.Is(err, api.ErrInvalid) {
+	if _, _, err := Lifetime("2d", "1d", now, "", false); !errors.Is(err, api.ErrInvalid) {
 		t.Fatalf("a start after the expiry = %v, want api.ErrInvalid", err)
 	}
-	startsAt, expiresAt, err := Lifetime("1h", "1d", now, "")
+	startsAt, expiresAt, err := Lifetime("1h", "1d", now, "", false)
 	if err != nil {
 		t.Fatalf("Lifetime: %v", err)
 	}

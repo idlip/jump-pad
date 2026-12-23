@@ -144,10 +144,7 @@ func Expiry(choice string, now time.Time, zone string) (*int64, error) {
 		return unixPointer(now.Add(span)), nil
 	}
 	if at, ok := absoluteTime(choice, location); ok {
-		if !at.After(now) {
-			return nil, api.Invalid("expiry date %q must be in the future", choice)
-		}
-		return unixPointer(at), nil
+		return unixPointer(at), nil // Lifetime decides whether a past time may stand
 	}
 
 	span, err := time.ParseDuration(choice)
@@ -211,13 +208,25 @@ func unixPointer(at time.Time) *int64 {
 
 // Lifetime turns the start and expiry choices into unix times. Both take
 // the grammar of Expiry, and an empty choice means none. A start must come
-// before the expiry, or the row would never be live.
-func Lifetime(start, expiry string, now time.Time, zone string) (startsAt, expiresAt *int64, err error) {
+// before the expiry, or the row would never be live. A create must name
+// future times. An admin edit may keep past ones, so a form that sends the
+// stored times back saves an expired row as it stands.
+func Lifetime(start, expiry string, now time.Time, zone string, editing bool) (startsAt, expiresAt *int64, err error) {
 	if startsAt, err = Expiry(start, now, zone); err != nil {
 		return nil, nil, err
 	}
 	if expiresAt, err = Expiry(expiry, now, zone); err != nil {
 		return nil, nil, err
+	}
+	if !editing {
+		for _, choice := range []struct {
+			name string
+			at   *int64
+		}{{start, startsAt}, {expiry, expiresAt}} {
+			if choice.at != nil && *choice.at <= now.Unix() {
+				return nil, nil, api.Invalid("%q must be in the future", choice.name)
+			}
+		}
 	}
 	if startsAt != nil && expiresAt != nil && *startsAt >= *expiresAt {
 		return nil, nil, api.Invalid("start %q must come before expiry %q", start, expiry)
@@ -235,8 +244,9 @@ type Limits struct {
 }
 
 // ReadLimits turns the raw choices of a create or an edit into Limits.
-func ReadLimits(start, expiry string, maxVisits json.Number, now time.Time, zone string) (Limits, error) {
-	startsAt, expiresAt, err := Lifetime(start, expiry, now, zone)
+// editing lets an admin edit keep past times, as Lifetime says.
+func ReadLimits(start, expiry string, maxVisits json.Number, now time.Time, zone string, editing bool) (Limits, error) {
+	startsAt, expiresAt, err := Lifetime(start, expiry, now, zone, editing)
 	if err != nil {
 		return Limits{}, err
 	}
