@@ -4,6 +4,7 @@
 package valid
 
 import (
+	"encoding/json"
 	"net"
 	"net/url"
 	"regexp"
@@ -115,6 +116,9 @@ const ExpiryHelp = "Empty for forever, or days or weeks such as 3d or 2w, a futu
 // also takes it.
 const StartHelp = "Empty to answer at once, or the same forms as expiry. Before it, the row answers 404."
 
+// MaxVisitsHelp describes the max_visits field.
+const MaxVisitsHelp = "Empty for no limit, or a whole number. Every public read counts, and after the last one the row answers 410."
+
 const TimezoneHelp = "IANA zone name, such as Asia/Kolkata, to read an expiry date in. Empty means the zone of the server."
 
 // dayPattern reads "3d" or "2w". Four digits at most, so 9999w still fits
@@ -221,13 +225,49 @@ func Lifetime(start, expiry string, now time.Time, zone string) (startsAt, expir
 	return startsAt, expiresAt, nil
 }
 
-// Live says whether a row may answer a visitor now. Before its start it
-// answers 404, so nobody learns that it exists, and after its expiry 410.
-func Live(startsAt, expiresAt *int64, now time.Time) error {
-	if startsAt != nil && now.Unix() < *startsAt {
+// Limits decide whether a row answers the public: a start, an expiry, and
+// a number of visits. Each one is optional. Both tables embed it, so the
+// rule lives in one place.
+type Limits struct {
+	StartsAt  *int64 `json:"starts_at"`
+	ExpiresAt *int64 `json:"expires_at"`
+	MaxVisits *int64 `json:"max_visits"`
+}
+
+// ReadLimits turns the raw choices of a create or an edit into Limits.
+func ReadLimits(start, expiry string, maxVisits json.Number, now time.Time, zone string) (Limits, error) {
+	startsAt, expiresAt, err := Lifetime(start, expiry, now, zone)
+	if err != nil {
+		return Limits{}, err
+	}
+	visits, err := MaxVisits(maxVisits)
+	if err != nil {
+		return Limits{}, err
+	}
+	return Limits{StartsAt: startsAt, ExpiresAt: expiresAt, MaxVisits: visits}, nil
+}
+
+// MaxVisits reads a visit limit: empty for none, or a whole number from 1.
+func MaxVisits(raw json.Number) (*int64, error) {
+	if raw == "" {
+		return nil, nil
+	}
+	limit, err := raw.Int64()
+	if err != nil || limit < 1 {
+		return nil, api.Invalid("max_visits %q must be a whole number of 1 or more", raw)
+	}
+	return &limit, nil
+}
+
+// Live says whether the times of a row let it answer a visitor now: 404
+// before its start, and 410 after its expiry. A start delays serving and
+// does not hide the name, which stays taken, so a create of the same slug
+// gets a suffix. The visit limit needs the database, so the store checks it.
+func Live(limits Limits, now time.Time) error {
+	if limits.StartsAt != nil && now.Unix() < *limits.StartsAt {
 		return api.ErrNotFound
 	}
-	if expiresAt != nil && now.Unix() > *expiresAt {
+	if limits.ExpiresAt != nil && now.Unix() > *limits.ExpiresAt {
 		return api.ErrExpired
 	}
 	return nil

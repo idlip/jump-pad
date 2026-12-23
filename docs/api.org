@@ -129,6 +129,7 @@ Counts toward the create limit: ~create_limit~ requests a minute for one client.
 | ~target_url~ | yes | Full http or https URL to send the visitor to. |
 | ~start~ | no | Empty to answer at once, or the same forms as expiry. Before it, the row answers 404. |
 | ~expiry~ | no | Empty for forever, or days or weeks such as 3d or 2w, a future date, or a duration such as 72h. |
+| ~max_visits~ | no | Empty for no limit, or a whole number. Every public read counts, and after the last one the row answers 410. |
 | ~timezone~ | no | IANA zone name, such as Asia/Kolkata, to read an expiry date in. Empty means the zone of the server. |
 
 ** ~POST /api/v1/redirects~
@@ -145,6 +146,7 @@ Answers JSON. An error is ~{"error": "..."}~. A token arrives in the ~X-Auth-Tok
 | ~target_url~ | yes | Full http or https URL to send the visitor to. |
 | ~start~ | no | Empty to answer at once, or the same forms as expiry. Before it, the row answers 404. |
 | ~expiry~ | no | Empty for forever, or days or weeks such as 3d or 2w, a future date, or a duration such as 72h. |
+| ~max_visits~ | no | Empty for no limit, or a whole number. Every public read counts, and after the last one the row answers 410. |
 | ~timezone~ | no | IANA zone name, such as Asia/Kolkata, to read an expiry date in. Empty means the zone of the server. |
 
 ** ~POST /pastes~
@@ -160,6 +162,7 @@ Counts toward the create limit: ~create_limit~ requests a minute for one client.
 | ~language~ | no | Language hint for syntax highlighting, such as python. |
 | ~start~ | no | Empty to answer at once, or the same forms as expiry. Before it, the row answers 404. |
 | ~expiry~ | no | Empty for forever, or days or weeks such as 3d or 2w, a future date, or a duration such as 72h. |
+| ~max_visits~ | no | Empty for no limit, or a whole number. Every public read counts, and after the last one the row answers 410. |
 | ~timezone~ | no | IANA zone name, such as Asia/Kolkata, to read an expiry date in. Empty means the zone of the server. |
 
 ** ~POST /api/v1/pastes~
@@ -177,6 +180,7 @@ Answers JSON. An error is ~{"error": "..."}~. A token arrives in the ~X-Auth-Tok
 | ~language~ | no | Language hint for syntax highlighting, such as python. |
 | ~start~ | no | Empty to answer at once, or the same forms as expiry. Before it, the row answers 404. |
 | ~expiry~ | no | Empty for forever, or days or weeks such as 3d or 2w, a future date, or a duration such as 72h. |
+| ~max_visits~ | no | Empty for no limit, or a whole number. Every public read counts, and after the last one the row answers 410. |
 | ~timezone~ | no | IANA zone name, such as Asia/Kolkata, to read an expiry date in. Empty means the zone of the server. |
 
 * Admin token
@@ -259,6 +263,7 @@ Answers JSON. An error is ~{"error": "..."}~. A token arrives in the ~X-Auth-Tok
 | ~target_url~ | yes | Full http or https URL. |
 | ~start~ | no | Empty to answer at once, or the same forms as expiry. Before it, the row answers 404. |
 | ~expiry~ | no | Empty for forever, or days or weeks such as 3d or 2w, a future date, or a duration such as 72h. |
+| ~max_visits~ | no | Empty for no limit, or a whole number. Every public read counts, and after the last one the row answers 410. |
 | ~timezone~ | no | IANA zone name, such as Asia/Kolkata, to read an expiry date in. Empty means the zone of the server. |
 
 ** ~PUT /admin/api/redirects/{slug}~
@@ -273,6 +278,7 @@ Answers JSON. An error is ~{"error": "..."}~. A token arrives in the ~X-Auth-Tok
 | ~target_url~ | yes | Full http or https URL. |
 | ~start~ | no | Empty to answer at once, or the same forms as expiry. Before it, the row answers 404. |
 | ~expiry~ | no | Empty for forever, or days or weeks such as 3d or 2w, a future date, or a duration such as 72h. |
+| ~max_visits~ | no | Empty for no limit, or a whole number. Every public read counts, and after the last one the row answers 410. |
 | ~timezone~ | no | IANA zone name, such as Asia/Kolkata, to read an expiry date in. Empty means the zone of the server. |
 
 ** ~DELETE /admin/api/redirects/{slug}~
@@ -298,6 +304,7 @@ Answers JSON. An error is ~{"error": "..."}~. A token arrives in the ~X-Auth-Tok
 | ~language~ | no | Language hint for syntax highlighting. |
 | ~start~ | no | Empty to answer at once, or the same forms as expiry. Before it, the row answers 404. |
 | ~expiry~ | no | Empty for forever, or days or weeks such as 3d or 2w, a future date, or a duration such as 72h. |
+| ~max_visits~ | no | Empty for no limit, or a whole number. Every public read counts, and after the last one the row answers 410. |
 | ~timezone~ | no | IANA zone name, such as Asia/Kolkata, to read an expiry date in. Empty means the zone of the server. |
 
 ** ~PUT /admin/api/pastes/{id}~
@@ -313,6 +320,7 @@ Answers JSON. An error is ~{"error": "..."}~. A token arrives in the ~X-Auth-Tok
 | ~language~ | no | Language hint for syntax highlighting. |
 | ~start~ | no | Empty to answer at once, or the same forms as expiry. Before it, the row answers 404. |
 | ~expiry~ | no | Empty for forever, or days or weeks such as 3d or 2w, a future date, or a duration such as 72h. |
+| ~max_visits~ | no | Empty for no limit, or a whole number. Every public read counts, and after the last one the row answers 410. |
 | ~timezone~ | no | IANA zone name, such as Asia/Kolkata, to read an expiry date in. Empty means the zone of the server. |
 
 ** ~DELETE /admin/api/pastes/{id}~

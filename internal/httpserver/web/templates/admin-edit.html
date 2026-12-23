@@ -38,6 +38,11 @@
       <input id="expiry" name="expiry" autocomplete="off" aria-describedby="expiry-hint" value="{{.Values.Get `expiry`}}" />
       <small id="expiry-hint">Now: {{.Current}}. Empty means forever. Also takes 3d, 2w, 72h, or a date such as 2027-01-31.</small>
     </p>
+    <p>
+      <label for="max_visits">Max visits</label>
+      <input id="max_visits" name="max_visits" inputmode="numeric" autocomplete="off" aria-describedby="max-visits-hint" value="{{.Values.Get `max_visits`}}" />
+      <small id="max-visits-hint">Empty means no limit. Every public read counts; after the last one, visitors get 410. 1 makes a one-time secret.</small>
+    </p>
     <input type="hidden" name="timezone" value="" />
     {{if .Name}}<p><small>A new {{if eq .Noun "paste"}}id{{else}}slug{{end}} renames the row, and every link to {{.Name}} stops working.</small></p>{{end}}
     <button type="submit">{{if .Name}}Save{{else}}Add{{end}} {{.Noun}}</button>

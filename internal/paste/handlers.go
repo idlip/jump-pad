@@ -28,6 +28,7 @@ var createParams = []api.Param{
 	{Name: "language", Description: "Language hint for syntax highlighting, such as python."},
 	{Name: "start", Description: valid.StartHelp},
 	{Name: "expiry", Description: valid.ExpiryHelp},
+	{Name: "max_visits", Description: valid.MaxVisitsHelp},
 	{Name: "timezone", Description: valid.TimezoneHelp},
 }
 

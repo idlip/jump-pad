@@ -124,3 +124,17 @@ func TestScheduledLinkAnswers404UntilItsStart(t *testing.T) {
 		t.Fatalf("visit after the start = %d, want 302", code)
 	}
 }
+
+func TestOneTimePasteReadsOnce(t *testing.T) {
+	h := newPublicServer(t, "")
+	created := send(t, h, "POST", "/api/v1/pastes", `{"slug":"secret","content":"only once","max_visits":1}`, "")
+	if body := decodeJSON(t, created); created.Code != http.StatusCreated || body["max_visits"] != float64(1) {
+		t.Fatalf("create = %d %v, want 201 with max_visits 1", created.Code, body)
+	}
+	if first := send(t, h, "GET", "/pastes/secret", "", ""); first.Code != http.StatusOK || first.Body.String() != "only once" {
+		t.Fatalf("first read = %d %q", first.Code, first.Body.String())
+	}
+	if second := send(t, h, "GET", "/pastes/secret", "", ""); second.Code != http.StatusGone || strings.Contains(second.Body.String(), "only once") {
+		t.Fatalf("second read = %d %q, want 410 with no content", second.Code, second.Body.String())
+	}
+}

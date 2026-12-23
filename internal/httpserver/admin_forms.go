@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"strconv"
 	"time"
 
 	"jump-pad/internal/api"
@@ -43,7 +44,7 @@ func (s *Server) adminKinds() []adminKind {
 		path: "redirects", noun: "link", key: "slug", maxBody: 4096,
 		load: func(name string) (url.Values, *int64, error) {
 			one, err := redirect.Get(s.db, name)
-			return url.Values{"slug": {one.Slug}, "target_url": {one.TargetURL}, "start": {timeValue(upcoming(one.StartsAt, time.Now()))}}, one.ExpiresAt, err
+			return url.Values{"slug": {one.Slug}, "target_url": {one.TargetURL}, "start": {timeValue(upcoming(one.StartsAt, time.Now()))}, "max_visits": {countValue(one.MaxVisits)}}, one.ExpiresAt, err
 		},
 		save: func(name string, r *http.Request) error {
 			var in redirect.Input
@@ -61,7 +62,7 @@ func (s *Server) adminKinds() []adminKind {
 		path: "pastes", noun: "paste", key: "id", maxBody: paste.MaxBytes + 4096,
 		load: func(name string) (url.Values, *int64, error) {
 			one, err := paste.Get(s.db, name)
-			return url.Values{"slug": {one.ID}, "content": {one.Content}, "language": {one.Language}, "start": {timeValue(upcoming(one.StartsAt, time.Now()))}}, one.ExpiresAt, err
+			return url.Values{"slug": {one.ID}, "content": {one.Content}, "language": {one.Language}, "start": {timeValue(upcoming(one.StartsAt, time.Now()))}, "max_visits": {countValue(one.MaxVisits)}}, one.ExpiresAt, err
 		},
 		save: func(name string, r *http.Request) error {
 			var in paste.Input
@@ -209,4 +210,12 @@ func upcoming(startsAt *int64, now time.Time) *int64 {
 		return nil
 	}
 	return startsAt
+}
+
+// countValue writes a stored visit limit, or nothing for no limit.
+func countValue(limit *int64) string {
+	if limit == nil {
+		return ""
+	}
+	return strconv.FormatInt(*limit, 10)
 }

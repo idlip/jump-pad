@@ -1,6 +1,7 @@
 package valid
 
 import (
+	"encoding/json"
 	"errors"
 	"testing"
 	"time"
@@ -173,8 +174,22 @@ func TestLifetimeAndLive(t *testing.T) {
 		now.Add(2 * time.Hour):  nil,
 		now.Add(48 * time.Hour): api.ErrExpired,
 	} {
-		if got := Live(startsAt, expiresAt, at); got != want {
+		if got := Live(Limits{StartsAt: startsAt, ExpiresAt: expiresAt}, at); got != want {
 			t.Errorf("Live at %v = %v, want %v", at, got, want)
+		}
+	}
+}
+
+func TestMaxVisits(t *testing.T) {
+	if limit, err := MaxVisits("3"); err != nil || *limit != 3 {
+		t.Fatalf("MaxVisits(3) = %v, %v", limit, err)
+	}
+	if limit, err := MaxVisits(""); err != nil || limit != nil {
+		t.Fatalf("MaxVisits(empty) = %v, %v, want no limit", limit, err)
+	}
+	for _, bad := range []json.Number{"0", "-1", "1.5", "many"} {
+		if _, err := MaxVisits(bad); !errors.Is(err, api.ErrInvalid) {
+			t.Errorf("MaxVisits(%q) = %v, want api.ErrInvalid", bad, err)
 		}
 	}
 }

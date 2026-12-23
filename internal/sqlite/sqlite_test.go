@@ -122,3 +122,18 @@ func TestCollisionRetryGivesUp(t *testing.T) {
 		t.Fatalf("err = %v, want api.ErrSlugTaken", err)
 	}
 }
+
+func TestClaimVisitStopsAtTheLimit(t *testing.T) {
+	db := openTest(t)
+	if _, err := db.Exec("CREATE TABLE items (id TEXT PRIMARY KEY, visits INTEGER NOT NULL DEFAULT 0, max_visits INTEGER)"); err != nil {
+		t.Fatalf("create table: %v", err)
+	}
+	if _, err := db.Exec("INSERT INTO items (id, max_visits) VALUES ('a', 2)"); err != nil {
+		t.Fatalf("insert: %v", err)
+	}
+	for visit, want := range []bool{true, true, false} {
+		if claimed, err := ClaimVisit(db, "items", "id", "a"); err != nil || claimed != want {
+			t.Fatalf("visit %d = %v, %v, want %v", visit+1, claimed, err, want)
+		}
+	}
+}

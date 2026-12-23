@@ -163,7 +163,7 @@ func (s *Server) fillTables(page *adminPage, r *http.Request, now time.Time) err
 			Name:      one.Slug,
 			AdminPath: "/admin/redirects/" + url.PathEscape(one.Slug),
 			URL:       s.base + s.redirectPrefix + one.Slug,
-			Status:    rowStatus(http.StatusFound, one.StartsAt, one.ExpiresAt, now),
+			Status:    rowStatus(http.StatusFound, one.Limits, one.Visits, now),
 			Starts:    whenStarts(one.StartsAt, now),
 			Created:   when(one.CreatedAt),
 			Expires:   whenExpires(one.ExpiresAt),
@@ -180,7 +180,7 @@ func (s *Server) fillTables(page *adminPage, r *http.Request, now time.Time) err
 			Name:      one.ID,
 			AdminPath: "/admin/pastes/" + url.PathEscape(one.ID),
 			URL:       paste.ViewPrefix + one.ID,
-			Status:    rowStatus(http.StatusOK, one.StartsAt, one.ExpiresAt, now),
+			Status:    rowStatus(http.StatusOK, one.Limits, one.Visits, now),
 			Starts:    whenStarts(one.StartsAt, now),
 			Created:   when(one.CreatedAt),
 			Expires:   whenExpires(one.ExpiresAt),
@@ -217,9 +217,12 @@ func sortRows[Row any](rows []Row, by string, key func(Row) (string, *int64)) {
 }
 
 // rowStatus is what a visitor gets from a row now: its live status, 404
-// before its start, or 410 after its expiry.
-func rowStatus(liveStatus int, startsAt, expiresAt *int64, now time.Time) int {
-	switch valid.Live(startsAt, expiresAt, now) {
+// before its start, or 410 after its expiry or its last visit.
+func rowStatus(liveStatus int, limits valid.Limits, visits int64, now time.Time) int {
+	if limits.MaxVisits != nil && visits >= *limits.MaxVisits {
+		return http.StatusGone
+	}
+	switch valid.Live(limits, now) {
 	case api.ErrNotFound:
 		return http.StatusNotFound
 	case api.ErrExpired:

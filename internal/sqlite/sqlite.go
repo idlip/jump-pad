@@ -120,3 +120,18 @@ func RandomID() string {
 	rand.Read(raw)
 	return hex.EncodeToString(raw)
 }
+
+// ClaimVisit counts one visit to a row that has a visit limit, and reports
+// false once the limit is reached. One UPDATE both checks and counts, and
+// SQLite runs one write at a time, so two visits can never both take the
+// last one. table and key are names from this program, never user input.
+func ClaimVisit(db *sql.DB, table, key, name string) (bool, error) {
+	result, err := db.Exec(fmt.Sprintf(
+		"UPDATE %s SET visits = visits + 1 WHERE %s = ? AND max_visits IS NOT NULL AND visits < max_visits", table, key,
+	), name)
+	if err != nil {
+		return false, err
+	}
+	changed, err := result.RowsAffected()
+	return changed == 1, err
+}

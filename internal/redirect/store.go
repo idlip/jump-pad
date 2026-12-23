@@ -4,6 +4,7 @@ package redirect
 
 import (
 	"database/sql"
+	"encoding/json"
 	"time"
 
 	"jump-pad/internal/api"
@@ -16,19 +17,24 @@ type Redirect struct {
 	Slug      string `json:"slug"`
 	TargetURL string `json:"target_url"`
 	CreatedAt int64  `json:"created_at"`
-	StartsAt  *int64 `json:"starts_at"`
-	ExpiresAt *int64 `json:"expires_at"`
+	valid.Limits
+	Visits int64 `json:"visits"`
 }
 
-// Input is one create or edit request. Expiry stays the raw user string,
-// so valid.Expiry runs in one place only.
+// Input is one create or edit request. The limits stay the raw user
+// strings, so valid.ReadLimits runs in one place only.
 type Input struct {
-	Slug      string `json:"slug" form:"slug"`
-	TargetURL string `json:"target_url" form:"target_url"`
-	Start     string `json:"start" form:"start"`
-	Expiry    string `json:"expiry" form:"expiry"`
-	Timezone  string `json:"timezone" form:"timezone"`
+	Slug      string      `json:"slug" form:"slug"`
+	TargetURL string      `json:"target_url" form:"target_url"`
+	Start     string      `json:"start" form:"start"`
+	Expiry    string      `json:"expiry" form:"expiry"`
+	MaxVisits json.Number `json:"max_visits" form:"max_visits"`
+	Timezone  string      `json:"timezone" form:"timezone"`
 }
+
+// columns are the stored columns of one row, in the order every SELECT
+// and scan uses.
+const columns = "slug, target_url, created_at, starts_at, expires_at, max_visits, visits"
 
 // schema is the DDL for this table, run on every startup.
 const schema = `
@@ -37,31 +43,42 @@ CREATE TABLE IF NOT EXISTS redirects (
 	target_url  TEXT NOT NULL,
 	created_at  INTEGER NOT NULL,
 	expires_at  INTEGER,
-	starts_at   INTEGER
+	starts_at   INTEGER,
+	max_visits  INTEGER,
+	visits      INTEGER NOT NULL DEFAULT 0
 );
 `
 
-// Migrate creates the redirects table, and adds the starts_at column to a
-// database that was created before that column existed.
+// Migrate creates the redirects table, and adds the columns that came
+// later to a database that was created before them.
 func Migrate(db *sql.DB) error {
 	if _, err := db.Exec(schema); err != nil {
 		return err
 	}
-	return sqlite.EnsureColumn(db, "redirects", "starts_at", "INTEGER")
+	for _, column := range [][2]string{
+		{"starts_at", "INTEGER"},
+		{"max_visits", "INTEGER"},
+		{"visits", "INTEGER NOT NULL DEFAULT 0"},
+	} {
+		if err := sqlite.EnsureColumn(db, "redirects", column[0], column[1]); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // Create stores a redirect. A taken slug gets a numeric suffix, and the
 // slug that the row landed on comes back.
 func Create(db *sql.DB, in Input, now time.Time) (string, error) {
-	slug, targetURL, startsAt, expiresAt, err := check(in, now)
+	slug, targetURL, limits, err := check(in, now)
 	if err != nil {
 		return "", err
 	}
 
 	return sqlite.InsertWithCollisionRetry(slug, func(candidate string) error {
 		_, err := db.Exec(
-			"INSERT INTO redirects (slug, target_url, created_at, starts_at, expires_at) VALUES (?, ?, ?, ?, ?)",
-			candidate, targetURL, now.Unix(), startsAt, expiresAt,
+			"INSERT INTO redirects (slug, target_url, created_at, starts_at, expires_at, max_visits) VALUES (?, ?, ?, ?, ?, ?)",
+			candidate, targetURL, now.Unix(), limits.StartsAt, limits.ExpiresAt, limits.MaxVisits,
 		)
 		return err
 	})
@@ -69,16 +86,17 @@ func Create(db *sql.DB, in Input, now time.Time) (string, error) {
 
 // Update replaces the row at oldSlug. A new slug is allowed, and a taken
 // new slug returns api.ErrSlugTaken instead of a suffixed name, because an
-// admin who types a name means that name.
+// admin who types a name means that name. The visit count stays, so a
+// higher limit opens a used-up row again.
 func Update(db *sql.DB, oldSlug string, in Input, now time.Time) error {
-	slug, targetURL, startsAt, expiresAt, err := check(in, now)
+	slug, targetURL, limits, err := check(in, now)
 	if err != nil {
 		return err
 	}
 
 	result, err := db.Exec(
-		"UPDATE redirects SET slug = ?, target_url = ?, starts_at = ?, expires_at = ? WHERE slug = ?",
-		slug, targetURL, startsAt, expiresAt, valid.Fold(oldSlug),
+		"UPDATE redirects SET slug = ?, target_url = ?, starts_at = ?, expires_at = ?, max_visits = ? WHERE slug = ?",
+		slug, targetURL, limits.StartsAt, limits.ExpiresAt, limits.MaxVisits, valid.Fold(oldSlug),
 	)
 	if sqlite.IsUniqueViolation(err) {
 		return api.ErrSlugTaken
@@ -89,41 +107,46 @@ func Update(db *sql.DB, oldSlug string, in Input, now time.Time) error {
 	return oneRow(result)
 }
 
-// Get returns the row as stored, with no start or expiry check. The admin
-// edits a scheduled or expired row through this function.
+// Get returns the row as stored, with no limit checked and no visit
+// counted. The admin edits a scheduled, expired, or used-up row through
+// this function.
 func Get(db *sql.DB, slug string) (Redirect, error) {
-	var one Redirect
-	err := db.QueryRow(
-		"SELECT slug, target_url, created_at, starts_at, expires_at FROM redirects WHERE slug = ?", valid.Fold(slug),
-	).Scan(&one.Slug, &one.TargetURL, &one.CreatedAt, &one.StartsAt, &one.ExpiresAt)
+	one, err := scan(db.QueryRow("SELECT "+columns+" FROM redirects WHERE slug = ?", valid.Fold(slug)))
 	if err == sql.ErrNoRows {
 		return Redirect{}, api.ErrNotFound
 	}
 	return one, err
 }
 
-// Lookup returns the row for a slug. It is Get plus the start and expiry
-// checks, which is what a public visitor gets.
+// Lookup is what a public visitor gets: Get, then the start and expiry
+// checks, then one counted visit when the row has a visit limit. A row
+// with no limit is never written to.
 func Lookup(db *sql.DB, slug string, now time.Time) (Redirect, error) {
 	one, err := Get(db, slug)
 	if err != nil {
 		return Redirect{}, err
 	}
-	if err := valid.Live(one.StartsAt, one.ExpiresAt, now); err != nil {
+	if err := valid.Live(one.Limits, now); err != nil {
 		return Redirect{}, err
 	}
+	if one.MaxVisits == nil {
+		return one, nil
+	}
+	claimed, err := sqlite.ClaimVisit(db, "redirects", "slug", one.Slug)
+	if err != nil {
+		return Redirect{}, err
+	}
+	if !claimed {
+		return Redirect{}, api.ErrExpired
+	}
+	one.Visits++
 	return one, nil
 }
 
 // List returns every row, newest first.
 func List(db *sql.DB) ([]Redirect, error) {
-	return sqlite.QueryRows(db,
-		"SELECT slug, target_url, created_at, starts_at, expires_at FROM redirects ORDER BY created_at DESC",
-		func(rows *sql.Rows) (Redirect, error) {
-			var one Redirect
-			err := rows.Scan(&one.Slug, &one.TargetURL, &one.CreatedAt, &one.StartsAt, &one.ExpiresAt)
-			return one, err
-		})
+	return sqlite.QueryRows(db, "SELECT "+columns+" FROM redirects ORDER BY created_at DESC",
+		func(rows *sql.Rows) (Redirect, error) { return scan(rows) })
 }
 
 // Delete removes one row.
@@ -137,17 +160,24 @@ func Delete(db *sql.DB, slug string) error {
 
 // check validates every field of an input and returns the stored forms.
 // Create and Update share it, so the two cannot drift apart.
-func check(in Input, now time.Time) (slug, targetURL string, startsAt, expiresAt *int64, err error) {
+func check(in Input, now time.Time) (slug, targetURL string, limits valid.Limits, err error) {
 	if slug, err = valid.Slug(in.Slug); err != nil {
-		return "", "", nil, nil, err
+		return "", "", valid.Limits{}, err
 	}
 	if targetURL, err = valid.TargetURL(in.TargetURL); err != nil {
-		return "", "", nil, nil, err
+		return "", "", valid.Limits{}, err
 	}
-	if startsAt, expiresAt, err = valid.Lifetime(in.Start, in.Expiry, now, in.Timezone); err != nil {
-		return "", "", nil, nil, err
+	if limits, err = valid.ReadLimits(in.Start, in.Expiry, in.MaxVisits, now, in.Timezone); err != nil {
+		return "", "", valid.Limits{}, err
 	}
-	return slug, targetURL, startsAt, expiresAt, nil
+	return slug, targetURL, limits, nil
+}
+
+// scan reads one row in the order of columns.
+func scan(row interface{ Scan(...any) error }) (Redirect, error) {
+	var one Redirect
+	err := row.Scan(&one.Slug, &one.TargetURL, &one.CreatedAt, &one.StartsAt, &one.ExpiresAt, &one.MaxVisits, &one.Visits)
+	return one, err
 }
 
 // oneRow turns "no row matched" into api.ErrNotFound.

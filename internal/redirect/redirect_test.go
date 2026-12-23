@@ -3,6 +3,8 @@ package redirect
 import (
 	"database/sql"
 	"errors"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -147,7 +149,7 @@ func TestLookupWaitsForTheStart(t *testing.T) {
 	}
 }
 
-func TestMigrateAddsStartsAtToAnOldDatabase(t *testing.T) {
+func TestMigrateAddsTheNewColumnsToAnOldDatabase(t *testing.T) {
 	db := sqlitetest.Open(t)
 	if _, err := db.Exec(`CREATE TABLE redirects (slug TEXT PRIMARY KEY, target_url TEXT NOT NULL, created_at INTEGER NOT NULL, expires_at INTEGER)`); err != nil {
 		t.Fatalf("seed the old schema: %v", err)
@@ -155,7 +157,49 @@ func TestMigrateAddsStartsAtToAnOldDatabase(t *testing.T) {
 	if err := Migrate(db); err != nil {
 		t.Fatalf("Migrate: %v", err)
 	}
-	if _, err := Create(db, Input{Slug: "docs", TargetURL: "https://example.com", Start: "1h"}, time.Now()); err != nil {
+	if _, err := Create(db, Input{Slug: "docs", TargetURL: "https://example.com", Start: "1h", MaxVisits: "1"}, time.Now()); err != nil {
 		t.Fatalf("Create after Migrate: %v", err)
+	}
+}
+
+func TestLookupCountsVisitsToTheLimit(t *testing.T) {
+	db := openTest(t)
+	now := time.Now()
+	Create(db, Input{Slug: "twice", TargetURL: "https://example.com", MaxVisits: "2"}, now)
+	Create(db, Input{Slug: "open", TargetURL: "https://example.com"}, now)
+
+	for visit, want := range []error{nil, nil, api.ErrExpired} {
+		if _, err := Lookup(db, "twice", now); !errors.Is(err, want) && err != want {
+			t.Fatalf("visit %d = %v, want %v", visit+1, err, want)
+		}
+	}
+	if one, err := Get(db, "twice"); err != nil || one.Visits != 2 {
+		t.Fatalf("Get after the limit = %+v, %v, want the row with 2 visits", one, err)
+	}
+
+	Lookup(db, "open", now)
+	if one, _ := Get(db, "open"); one.Visits != 0 {
+		t.Fatalf("a row with no limit counted %d visits, want none written", one.Visits)
+	}
+}
+
+func TestVisitLimitHoldsUnderConcurrentVisits(t *testing.T) {
+	db := openTest(t)
+	Create(db, Input{Slug: "five", TargetURL: "https://example.com", MaxVisits: "5"}, time.Now())
+
+	var served atomic.Int64
+	var wait sync.WaitGroup
+	for range 20 {
+		wait.Add(1)
+		go func() {
+			defer wait.Done()
+			if _, err := Lookup(db, "five", time.Now()); err == nil {
+				served.Add(1)
+			}
+		}()
+	}
+	wait.Wait()
+	if served.Load() != 5 {
+		t.Fatalf("20 visits at once served %d, want exactly 5", served.Load())
 	}
 }
