@@ -231,3 +231,13 @@ func WriteLink(w http.ResponseWriter, link string) {
 	w.WriteHeader(http.StatusCreated)
 	fmt.Fprintln(w, link)
 }
+
+// NoStore keeps an answer out of every cache. An admin answer must leave no
+// copy in a shared browser, and a public read must not come back from a
+// copy after its row was edited, removed, or used up.
+func NoStore(h http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-store")
+		h(w, r)
+	}
+}

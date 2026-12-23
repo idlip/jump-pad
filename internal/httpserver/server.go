@@ -84,7 +84,7 @@ func (s *Server) RouteTable() []api.Route {
 			Page:    true,
 			Summary: "Serve the read page of a paste: 200 with the text, 404, or 410 once it expires.",
 			Params:  []api.Param{{Name: "id", Required: true, Description: "The paste id in the path."}},
-			Handler: s.viewPastePage,
+			Handler: api.NoStore(s.viewPastePage),
 		},
 		{
 			Method:  "GET",
@@ -147,7 +147,7 @@ func (s *Server) checkAccess(route api.Route) http.HandlerFunc {
 		}
 		return auth.RequireToken(s.cfg.AuthToken, route.Handler)
 	case api.AdminToken:
-		return auth.RequireAdmin(s.cfg.AdminToken, withNoStore(route.Handler))
+		return auth.RequireAdmin(s.cfg.AdminToken, api.NoStore(route.Handler))
 	}
 	return route.Handler
 }
@@ -171,15 +171,6 @@ func withSecurityHeaders(next http.Handler) http.Handler {
 		w.Header().Set("Content-Security-Policy", contentPolicy)
 		next.ServeHTTP(w, r)
 	})
-}
-
-// withNoStore keeps an admin answer out of the browser cache, so a shared
-// browser holds no copy of the rows.
-func withNoStore(h http.HandlerFunc) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Cache-Control", "no-store")
-		h(w, r)
-	}
 }
 
 // frontend returns the on-disk override when one is configured, and the

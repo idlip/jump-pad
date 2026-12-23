@@ -48,7 +48,7 @@ func Routes(db *sql.DB, prefix, base string) []api.Route {
 		Status:  http.StatusFound,
 		Summary: "Send a visitor to the target URL of a slug.",
 		Params:  slugParam,
-		Handler: lookupHandler(db),
+		Handler: api.NoStore(lookupHandler(db)),
 	}, {
 		Method:  "POST",
 		Pattern: "/api/v1/redirects",
@@ -67,7 +67,7 @@ func Routes(db *sql.DB, prefix, base string) []api.Route {
 		Answer:  Answer{},
 		Summary: "Answer with one redirect as JSON. An expired one answers 410.",
 		Params:  slugParam,
-		Handler: readJSONHandler(db, base+prefix),
+		Handler: api.NoStore(readJSONHandler(db, base+prefix)),
 	}}
 }
 

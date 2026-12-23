@@ -158,3 +158,14 @@ func TestHeadNeitherSpendsNorReadsALimitedRow(t *testing.T) {
 		t.Fatalf("GET after the HEADs = %d %q, want the one visit unspent", read.Code, read.Body.String())
 	}
 }
+
+func TestPublicReadsStayOutOfCaches(t *testing.T) {
+	h := newPublicServer(t, "")
+	send(t, h, "POST", "/api/v1/pastes", `{"slug":"notes","content":"hello"}`, "")
+	send(t, h, "POST", "/api/v1/redirects", `{"slug":"docs","target_url":"https://example.com"}`, "")
+	for _, path := range []string{"/pastes/notes", "/view/notes", "/api/v1/pastes/notes", "/docs", "/api/v1/redirects/docs"} {
+		if got := send(t, h, "GET", path, "", "").Header().Get("Cache-Control"); got != "no-store" {
+			t.Errorf("GET %s Cache-Control = %q, want no-store", path, got)
+		}
+	}
+}

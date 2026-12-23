@@ -100,7 +100,7 @@ func (s *Server) adminFormRoutes() []api.Route {
 
 // adminRoute describes one admin page route behind a session.
 func (s *Server) adminRoute(method, pattern, summary string, h http.HandlerFunc) api.Route {
-	route := api.Route{Method: method, Pattern: pattern, Access: api.AdminToken, Page: true, Summary: summary, Handler: withNoStore(s.requireSession(h))}
+	route := api.Route{Method: method, Pattern: pattern, Access: api.AdminToken, Page: true, Summary: summary, Handler: api.NoStore(s.requireSession(h))}
 	if method == "POST" {
 		route.Status = http.StatusSeeOther
 	}

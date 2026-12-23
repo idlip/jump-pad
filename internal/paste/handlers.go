@@ -53,7 +53,7 @@ func Routes(db *sql.DB, prefix, base string) []api.Route {
 		Access:  api.Public,
 		Summary: "Answer with the raw content of a paste as plain text.",
 		Params:  idParam,
-		Handler: rawHandler(db),
+		Handler: api.NoStore(rawHandler(db)),
 	}, {
 		Method:  "POST",
 		Pattern: "/api/v1/pastes",
@@ -72,7 +72,7 @@ func Routes(db *sql.DB, prefix, base string) []api.Route {
 		Answer:  Answer{},
 		Summary: "Answer with one paste as JSON, its content included. An expired one answers 410.",
 		Params:  idParam,
-		Handler: readJSONHandler(db, prefix, base),
+		Handler: api.NoStore(readJSONHandler(db, prefix, base)),
 	}}
 }
 
